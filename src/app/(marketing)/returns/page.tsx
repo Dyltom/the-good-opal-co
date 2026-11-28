@@ -2,16 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Container } from '@/components/layout'
 import { MarketingShell, PageHeader, PolicyText } from '@/components/marketing'
-import { formatDate, getPageContent } from '@/lib/site-content'
+import { formatDate, getPageContent, pageMetadata } from '@/lib/site-content'
 import { Button } from '@/components/ui/button'
 import { BreadcrumbJsonLd, JsonLd, merchantReturnPolicyStructuredData } from '@/components/seo'
 import { RETURN_WINDOW_DAYS } from '@/lib/constants/shipping'
 
-export const metadata: Metadata = {
-  title: 'Returns & Refunds | The Good Opal Co',
-  description:
-    'Returns, change-of-mind, and faulty-item information for The Good Opal Co purchases.',
-  alternates: { canonical: '/returns' },
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata('returns', '/returns')
 }
 
 export const dynamic = 'force-dynamic'
@@ -99,22 +96,22 @@ function ReturnsText() {
         <section className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
           <h2 className="text-[1.375rem] leading-[1.15]">Change of mind</h2>
           <p className="mt-2 max-w-[65ch] text-sm leading-6 text-ink-2">
-            Contact us within {RETURN_WINDOW_DAYS} days of delivery. Standard, unused pieces may be returned when
-            they are undamaged and in their original condition and packaging. Return postage is paid by the
-            customer.
+            Contact us within {RETURN_WINDOW_DAYS} days of delivery. Standard, unused pieces may be
+            returned when they are undamaged and in their original condition and packaging. Return
+            postage is paid by the customer.
           </p>
           <p className="mt-2 max-w-[65ch] text-sm leading-6 text-ink-2">
-            Custom work can&apos;t be returned for a change of mind. That covers commissions,
-            custom rings, stones or parcels cut to order, and the deposit paid to start them.
-            Personalised, altered, worn, hygiene-sensitive and final-sale pieces are excluded too.
+            Custom work can&apos;t be returned for a change of mind. That covers commissions, custom
+            rings, stones or parcels cut to order, and the deposit paid to start them. Personalised,
+            altered, worn, hygiene-sensitive and final-sale pieces are excluded too.
           </p>
         </section>
         <section className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
           <h2 className="text-[1.375rem] leading-[1.15]">A problem with your order</h2>
           <p className="mt-2 max-w-[65ch] text-sm leading-6 text-ink-2">
-            Tell us promptly if a piece arrives damaged, differs materially from its description,
-            or develops a fault. Include your order number and clear photographs when possible so
-            we can assess the right remedy.
+            Tell us promptly if a piece arrives damaged, differs materially from its description, or
+            develops a fault. Include your order number and clear photographs when possible so we
+            can assess the right remedy.
           </p>
           <p className="mt-2 max-w-[65ch] text-sm leading-6 text-ink-2">
             Your automatic rights under the Australian Consumer Law are not limited by this
@@ -123,7 +120,11 @@ function ReturnsText() {
         </section>
       </div>
 
-      <section id="refunds" aria-labelledby="refunds-heading" className="mt-10 md:mt-[clamp(40px,4.5vw,64px)]">
+      <section
+        id="refunds"
+        aria-labelledby="refunds-heading"
+        className="mt-10 md:mt-[clamp(40px,4.5vw,64px)]"
+      >
         <h2 id="refunds-heading" className="text-[1.75rem] leading-[1.1] md:text-[2rem]">
           Refunds
         </h2>

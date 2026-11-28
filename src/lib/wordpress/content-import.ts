@@ -95,7 +95,7 @@ interface LexicalTextNode {
   type: 'text'
   text: string
   detail: 0
-  format: 0
+  format: number
   mode: 'normal'
   style: ''
   version: 1
@@ -224,8 +224,11 @@ function inlineText(value: string): string {
     .replace(/\s+/g, ' ')
 }
 
-function textNode(text: string): LexicalTextNode {
-  return { type: 'text', text, detail: 0, format: 0, mode: 'normal', style: '', version: 1 }
+const BOLD = 1
+const ITALIC = 2
+
+function textNode(text: string, format = 0): LexicalTextNode {
+  return { type: 'text', text, detail: 0, format, mode: 'normal', style: '', version: 1 }
 }
 
 function safeLink(value: string): string | null {
@@ -241,45 +244,49 @@ function safeLink(value: string): string | null {
 
 function inlineNodes(html: string): LexicalInlineNode[] {
   const nodes: LexicalInlineNode[] = []
-  const linkPattern = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi
-  let cursor = 0
-  let match: RegExpExecArray | null
+  const tokens = html.split(/(<\/?(?:strong|b|em|i)\b[^>]*>|<a\b[^>]*>[\s\S]*?<\/a>)/gi)
+  let bold = 0
+  let italic = 0
+  const format = () => (bold > 0 ? BOLD : 0) | (italic > 0 ? ITALIC : 0)
 
-  const appendText = (value: string) => {
-    const text = inlineText(value)
-    if (text.trim()) nodes.push(textNode(text))
-  }
-
-  while ((match = linkPattern.exec(html)) !== null) {
-    appendText(html.slice(cursor, match.index))
-    const attributes = match[1] ?? ''
-    const label = plainText(match[2] ?? '')
-    const href = attributes.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2]
-    const url = href ? safeLink(href) : null
-    if (label && url) {
-      nodes.push({
-        ...blockFields,
-        type: 'link',
-        version: 3,
-        fields: {
-          doc: null,
-          linkType: 'custom',
-          newTab: /\btarget\s*=\s*(["'])_blank\1/i.test(attributes),
-          url,
-        },
-        children: [textNode(label)],
-      })
-    } else if (label) {
-      nodes.push(textNode(label))
+  for (const token of tokens) {
+    const formatTag = token.match(/^<(\/?)(strong|b|em|i)\b/i)
+    const link = token.match(/^<a\b([^>]*)>([\s\S]*?)<\/a>$/i)
+    if (formatTag) {
+      const step = formatTag[1] ? -1 : 1
+      if (/^(strong|b)$/i.test(formatTag[2] ?? '')) bold = Math.max(0, bold + step)
+      else italic = Math.max(0, italic + step)
+    } else if (link) {
+      const attributes = link[1] ?? ''
+      const label = plainText(link[2] ?? '')
+      const href = attributes.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2]
+      const url = href ? safeLink(href) : null
+      if (label && url) {
+        nodes.push({
+          ...blockFields,
+          type: 'link',
+          version: 3,
+          fields: {
+            doc: null,
+            linkType: 'custom',
+            newTab: /\btarget\s*=\s*(["'])_blank\1/i.test(attributes),
+            url,
+          },
+          children: [textNode(label, format())],
+        })
+      } else if (label) {
+        nodes.push(textNode(label, format()))
+      }
+    } else {
+      const text = inlineText(token)
+      if (text) nodes.push(textNode(text, format()))
     }
-    cursor = match.index + match[0].length
   }
-  appendText(html.slice(cursor))
   const first = nodes[0]
   if (first?.type === 'text') first.text = first.text.trimStart()
   const last = nodes.at(-1)
   if (last?.type === 'text') last.text = last.text.trimEnd()
-  return nodes
+  return nodes.filter((node) => node.type !== 'text' || node.text.length > 0)
 }
 
 function paragraph(html: string): LexicalParagraphNode | null {

@@ -1848,6 +1848,7 @@ export interface SiteContent {
       image?: (number | null) | Media
       alt?: string | null
     }
+    storyQuote?: string | null
     closingHeading?: {
       text?: string | null
       italic?: string | null
@@ -1876,6 +1877,20 @@ export interface SiteContent {
       text?: string | null
       italic?: string | null
     }
+    steps?:
+      | {
+          title?: string | null
+          copy?: string | null
+          id?: string | null
+        }[]
+      | null
+    quotes?:
+      | {
+          handle?: string | null
+          text?: string | null
+          id?: string | null
+        }[]
+      | null
     closingHeading?: {
       text?: string | null
       italic?: string | null
@@ -2094,6 +2109,10 @@ export interface SiteContent {
       }
       [k: string]: unknown
     } | null
+    seo?: {
+      title?: string | null
+      description?: string | null
+    }
   }
   returns?: {
     heading?: string | null
@@ -2113,6 +2132,10 @@ export interface SiteContent {
       }
       [k: string]: unknown
     } | null
+    seo?: {
+      title?: string | null
+      description?: string | null
+    }
   }
   updatedAt?: string | null
   createdAt?: string | null
@@ -2189,6 +2212,7 @@ export interface SiteContentSelect<T extends boolean = true> {
               image?: T
               alt?: T
             }
+        storyQuote?: T
         closingHeading?:
           | T
           | {
@@ -2230,6 +2254,20 @@ export interface SiteContentSelect<T extends boolean = true> {
           | {
               text?: T
               italic?: T
+            }
+        steps?:
+          | T
+          | {
+              title?: T
+              copy?: T
+              id?: T
+            }
+        quotes?:
+          | T
+          | {
+              handle?: T
+              text?: T
+              id?: T
             }
         closingHeading?:
           | T
@@ -2463,6 +2501,12 @@ export interface SiteContentSelect<T extends boolean = true> {
         heading?: T
         lastUpdated?: T
         body?: T
+        seo?:
+          | T
+          | {
+              title?: T
+              description?: T
+            }
       }
   returns?:
     | T
@@ -2470,6 +2514,12 @@ export interface SiteContentSelect<T extends boolean = true> {
         heading?: T
         lastUpdated?: T
         body?: T
+        seo?:
+          | T
+          | {
+              title?: T
+              description?: T
+            }
       }
   updatedAt?: T
   createdAt?: T

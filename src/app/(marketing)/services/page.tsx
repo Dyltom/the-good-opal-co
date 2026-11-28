@@ -7,37 +7,11 @@ import { EditableHeading, MarketingShell } from '@/components/marketing'
 import { Button } from '@/components/ui/button'
 import { JewellerQuotes } from '@/components/sections/JewellerQuotes'
 import { ClosingBand } from '@/components/sections/ClosingBand'
-import { getPageContent } from '@/lib/site-content'
+import { getPageContent, pageMetadata } from '@/lib/site-content'
 
-export const metadata: Metadata = {
-  title: 'Custom Opal Jewellery | The Good Opal Co',
-  description:
-    'Start with an Australian opal, an idea, or an occasion. Enquire about a one-of-a-kind custom jewellery piece.',
-  alternates: { canonical: '/services' },
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata('services', '/services')
 }
-
-const process = [
-  {
-    number: '01',
-    title: 'Tell us what matters',
-    copy: 'Occasion, style, metal, budget and timing. A rough idea is enough.',
-  },
-  {
-    number: '02',
-    title: 'Choose the opal',
-    copy: 'Pick one from the store, or ask for closer photos of other stones.',
-  },
-  {
-    number: '03',
-    title: 'Agree on the piece',
-    copy: 'Design, quote and timing are confirmed before work begins. Custom work, including its deposit, is not eligible for change-of-mind returns.',
-  },
-  {
-    number: '04',
-    title: 'Make and deliver',
-    copy: 'Made to the agreed brief and sent with care guidance.',
-  },
-]
 
 export const dynamic = 'force-dynamic'
 
@@ -89,12 +63,14 @@ export default async function ServicesPage() {
             <EditableHeading heading={content.processHeading} />
           </h2>
           <ol className="border-t border-rule-2">
-            {process.map((step) => (
+            {content.steps.map((step, index) => (
               <li
-                key={step.number}
+                key={`${index}-${step.title}`}
                 className="grid gap-1.5 border-b border-rule py-4 sm:grid-cols-[2.5rem_minmax(0,0.75fr)_minmax(0,1.25fr)] sm:gap-5 sm:py-5"
               >
-                <span className="pt-1 text-[13px] tabular-nums text-ink-3">{step.number}</span>
+                <span className="pt-1 text-[13px] tabular-nums text-ink-3">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
                 <h3 className="text-[1.375rem] leading-[1.15]">{step.title}</h3>
                 <p className="max-w-[58ch] text-sm leading-6 text-ink-2">{step.copy}</p>
               </li>
@@ -103,7 +79,7 @@ export default async function ServicesPage() {
         </section>
 
         <div className="pt-14 md:pt-[clamp(48px,5.5vw,84px)]">
-          <JewellerQuotes />
+          <JewellerQuotes quotes={content.quotes} />
         </div>
       </Container>
 
