@@ -19,7 +19,7 @@ export const CLIENT_INSIGHT_EVENTS = [
 ] as const
 
 export type ClientInsightEvent = (typeof CLIENT_INSIGHT_EVENTS)[number]
-export type ServerInsightEvent = 'purchase' | 'checkout_abandoned' | 'server_error'
+export type ServerInsightEvent = 'purchase' | 'checkout_abandoned' | 'server_error' | 'claude_request'
 
 export type InsightDetail = Record<string, string | number | boolean>
 

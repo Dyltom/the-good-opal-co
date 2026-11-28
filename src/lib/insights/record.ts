@@ -37,7 +37,7 @@ export async function recordCheckoutInsight({
   occurredAt,
   items,
 }: {
-  name: Exclude<ServerInsightEvent, 'server_error'>
+  name: 'purchase' | 'checkout_abandoned'
   checkout: CheckoutInsightSource
   occurredAt: Date
   items: CheckoutInsightItem[]

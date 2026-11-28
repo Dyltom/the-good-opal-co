@@ -31,7 +31,7 @@ export function parseInsightRange(value: unknown): InsightRange {
 
 const count = z.coerce.number().int().nonnegative()
 const amount = z.coerce.number().nonnegative()
-const SERVER_EVENTS = sql`('purchase', 'checkout_abandoned', 'server_error')`
+const SERVER_EVENTS = sql`('purchase', 'checkout_abandoned', 'server_error', 'claude_request')`
 
 async function query<T extends z.ZodTypeAny>(
   payload: Payload,
@@ -132,8 +132,22 @@ const errorRow = z.object({
   source: z.string().nullable(),
   message: z.string(),
   path: z.string(),
+  reference: z.string().nullable(),
+  top_frame: z.string().nullable(),
   occurrences: count,
   last_seen: z.coerce.date(),
+})
+
+const claudeSummaryRow = z.object({
+  requests: count,
+  failures: count,
+  median_ms: z.coerce.number().nullable(),
+})
+
+const claudeFailureRow = z.object({
+  occurred_at: z.coerce.date(),
+  message: z.string(),
+  reference: z.string().nullable(),
 })
 
 export async function getInsightsReport(payload: Payload, days: InsightRange, now = new Date()) {
@@ -159,6 +173,8 @@ export async function getInsightsReport(payload: Payload, days: InsightRange, no
     vitals,
     engagement,
     rageClicks,
+    claudeSummary,
+    claudeFailures,
   ] = await Promise.all([
       query(
         payload,
@@ -355,11 +371,13 @@ export async function getInsightsReport(payload: Payload, days: InsightRange, no
             detail ->> 'kind' AS source,
             coalesce(detail ->> 'message', 'No message') AS message,
             path,
+            detail ->> 'reference' AS reference,
+            (array_agg(split_part(detail ->> 'stack', E'\n', 1) ORDER BY occurred_at DESC))[1] AS top_frame,
             count(*) AS occurrences,
             max(occurred_at) AS last_seen
           FROM insight_events
           WHERE ${inRange} AND name IN ('js_error', 'checkout_error', 'server_error')
-          GROUP BY 1, 2, 3, 4
+          GROUP BY 1, 2, 3, 4, 5
           ORDER BY last_seen DESC
           LIMIT 25
         `
@@ -471,6 +489,29 @@ export async function getInsightsReport(payload: Payload, days: InsightRange, no
           LIMIT 15
         `
       ),
+      query(
+        payload,
+        claudeSummaryRow,
+        sql`
+          SELECT
+            count(*) AS requests,
+            count(*) FILTER (WHERE (detail ->> 'failed')::boolean) AS failures,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY (detail ->> 'durationMs')::numeric) AS median_ms
+          FROM insight_events
+          WHERE ${inRange} AND name = 'claude_request'
+        `
+      ),
+      query(
+        payload,
+        claudeFailureRow,
+        sql`
+          SELECT occurred_at, coalesce(detail ->> 'message', 'No message') AS message, detail ->> 'reference' AS reference
+          FROM insight_events
+          WHERE ${inRange} AND name = 'server_error' AND detail ->> 'kind' = 'claude'
+          ORDER BY occurred_at DESC
+          LIMIT 10
+        `
+      ),
     ])
 
   const totals = summary[0] ?? {
@@ -513,6 +554,11 @@ export async function getInsightsReport(payload: Payload, days: InsightRange, no
     vitals,
     engagement,
     rageClicks,
+    claude: {
+      ...(claudeSummary[0] ?? { requests: 0, failures: 0, median_ms: null }),
+      failureRate: ratio(claudeSummary[0]?.failures ?? 0, claudeSummary[0]?.requests ?? 0),
+      recentFailures: claudeFailures,
+    },
   }
 }
 

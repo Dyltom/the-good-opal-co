@@ -43,11 +43,15 @@ async function callTool(name: string, args: Record<string, unknown>) {
   return body.result as { isError?: boolean; content: { text: string }[] }
 }
 
-function recordedErrors() {
+function recordedInsights(name: string) {
   return mocks.create.mock.calls
     .map(([options]) => options)
-    .filter((options) => options.collection === 'insight-events')
+    .filter((options) => options.collection === 'insight-events' && options.data.name === name)
     .map((options) => options.data.detail)
+}
+
+function recordedErrors() {
+  return recordedInsights('server_error')
 }
 
 const draftInput = {
@@ -115,8 +119,9 @@ describe('Claude shop MCP endpoint', () => {
     const result = await callTool('create_product_draft', { ...draftInput, status: 'published' })
 
     expect(result.isError).toBeUndefined()
-    expect(mocks.create).toHaveBeenCalledTimes(1)
-    const call = mocks.create.mock.calls[0][0]
+    const products = mocks.create.mock.calls.filter(([options]) => options.collection === 'products')
+    expect(products).toHaveLength(1)
+    const call = products[0][0]
     expect(call.collection).toBe('products')
     expect(call.data.status).toBe('draft')
     expect(call.overrideAccess).toBe(false)
@@ -164,12 +169,18 @@ describe('Claude shop MCP endpoint', () => {
         reference: 'tools/list (protocol 1999-01-01)',
       }),
     ])
+    expect(recordedInsights('claude_request')).toEqual([
+      expect.objectContaining({ methods: 'tools/list', status: 400, failed: true, protocol: '1999-01-01' }),
+    ])
   })
 
-  test('does not record the sign-in prompt Claude gets before connecting', async () => {
+  test('logs the sign-in prompt Claude gets before connecting as a request, not a failure', async () => {
     await rpc('tools/list', {}, null)
 
     expect(recordedErrors()).toEqual([])
+    expect(recordedInsights('claude_request')).toEqual([
+      expect.objectContaining({ methods: 'tools/list', status: 401, failed: false }),
+    ])
   })
 
   test('lists orders without customer contact details', async () => {

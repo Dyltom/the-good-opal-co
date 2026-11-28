@@ -40,6 +40,7 @@ const ERROR_SOURCES: Record<string, string> = {
   checkout: 'Checkout setup',
   stripe_webhook: 'Stripe webhook',
   admin: 'Admin',
+  claude: 'Claude connector',
 }
 
 const RATING_LABELS = {
@@ -349,8 +350,38 @@ function WhyNotBuying({ report }: { report: InsightsReport }) {
           { label: 'Last seen', cell: (row) => formatWhen(row.last_seen) },
           { label: 'Kind', cell: (row) => ERROR_SOURCES[row.source ?? row.kind] ?? ERROR_SOURCES[row.kind] ?? row.kind },
           { label: 'Page', cell: (row) => row.path },
-          { label: 'Message', cell: (row) => <span className={styles.message}>{row.message}</span> },
+          {
+            label: 'Message',
+            cell: (row) => (
+              <span className={styles.message}>
+                {row.message}
+                {row.reference ? <><br />Reference: {row.reference}</> : null}
+                {row.top_frame ? <><br />{row.top_frame}</> : null}
+              </span>
+            ),
+          },
           { label: 'Times', numeric: true, cell: (row) => numberFormat.format(row.occurrences) },
+        ]}
+      />
+      <h2 className={styles.sectionTitle}>Claude connector</h2>
+      <dl className={styles.stats}>
+        <Stat label="Requests" value={numberFormat.format(report.claude.requests)} />
+        <Stat label="Failures" value={numberFormat.format(report.claude.failures)} />
+        <Stat label="Failure rate" value={percentFormat.format(report.claude.failureRate)} />
+        <Stat
+          label="Median time"
+          value={report.claude.median_ms === null ? '—' : `${Math.round(report.claude.median_ms)} ms`}
+        />
+      </dl>
+      <DataTable
+        title="Recent Claude failures"
+        note="The latest requests from Steph's Claude connector that failed, with the reason the server gave."
+        empty="No Claude connector failures in this period."
+        rows={report.claude.recentFailures}
+        columns={[
+          { label: 'When', cell: (row) => formatWhen(row.occurred_at) },
+          { label: 'Request', cell: (row) => row.reference ?? '—' },
+          { label: 'Reason', cell: (row) => <span className={styles.message}>{row.message}</span> },
         ]}
       />
     </>

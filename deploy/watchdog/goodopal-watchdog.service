@@ -1,0 +1,6 @@
+[Unit]
+Description=Check goodopalco.com is up and email on change
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/goodopal-watchdog.sh

@@ -13,7 +13,9 @@ import {
   PROTECTED_RESOURCE_METADATA_URL,
   readAccessToken,
 } from '@/lib/mcp-oauth'
-import { recordServerError } from '@/lib/insights/record'
+import type { ServerInsightEvent } from '@/lib/insights/events'
+import { recordServerError, saveInsight } from '@/lib/insights/record'
+import { scrubErrorMessage } from '@/lib/scrub-error'
 import { getPayload } from '@/lib/payload'
 import { extractPlainText } from '@/lib/rich-text'
 import { markdownToLexical } from '@/lib/markdown'
@@ -1087,19 +1089,51 @@ async function rpcMethods(request: Request): Promise<string> {
   }
 }
 
-async function recordRejectedRequest(request: Request, response: Response): Promise<void> {
+function shortUserAgent(request: Request): string {
+  return (request.headers.get('user-agent') ?? 'none').split(' ')[0]?.slice(0, 60) ?? 'none'
+}
+
+async function rejectionMessage(response: Response): Promise<string> {
   const body = (await response
     .clone()
     .json()
-    .catch(() => null)) as { error?: { message?: unknown } } | null
+    .catch(() => null)) as { error?: { message?: unknown; data?: unknown } } | null
   const message = typeof body?.error?.message === 'string' ? body.error.message : 'No message'
-  const version = request.headers.get('mcp-protocol-version') ?? 'none'
-  await recordServerError({
-    kind: 'claude',
-    path: MCP_PATH,
-    error: new Error(`HTTP ${response.status}: ${message}`),
-    reference: `${await rpcMethods(request)} (protocol ${version})`,
-  })
+  const reason = typeof body?.error?.data === 'string' ? ` (${body.error.data})` : ''
+  return `HTTP ${response.status}: ${message}${reason}`
+}
+
+async function recordRequest(request: Request, response: Response, startedAt: number): Promise<void> {
+  const methods = await rpcMethods(request)
+  const protocol = request.headers.get('mcp-protocol-version') ?? 'none'
+  const signInPrompt =
+    response.status === 401 && !response.headers.get('WWW-Authenticate')?.includes('invalid_token')
+  const failed = response.status >= 400 && !signInPrompt
+  if (failed) {
+    await recordServerError({
+      kind: 'claude',
+      path: MCP_PATH,
+      error: new Error(await rejectionMessage(response)),
+      reference: `${methods} (protocol ${protocol})`,
+    })
+  }
+  try {
+    await saveInsight({
+      name: 'claude_request' satisfies ServerInsightEvent,
+      path: MCP_PATH,
+      occurredAt: new Date().toISOString(),
+      detail: {
+        methods: methods.slice(0, 200),
+        status: response.status,
+        failed,
+        durationMs: Date.now() - startedAt,
+        protocol: protocol.slice(0, 40),
+        userAgent: shortUserAgent(request),
+      },
+    })
+  } catch (error) {
+    console.error(`Claude request insight not recorded: ${scrubErrorMessage(error)}`)
+  }
 }
 
 async function handle(request: Request): Promise<Response> {
@@ -1133,11 +1167,10 @@ async function handle(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now()
   const copy = request.clone()
   const response = await handle(request)
-  const signInPrompt =
-    response.status === 401 && !response.headers.get('WWW-Authenticate')?.includes('invalid_token')
-  if (response.status >= 400 && !signInPrompt) await recordRejectedRequest(copy, response)
+  await recordRequest(copy, response, startedAt)
   return response
 }
 
