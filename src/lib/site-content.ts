@@ -7,6 +7,13 @@ import { extractPlainText } from '@/lib/rich-text'
 import { resolveMediaUrl } from '@/lib/media-url'
 import type { Media, SiteContent } from '@/types/payload-types'
 import { FAQ_DEFAULTS } from '@/lib/faq-defaults'
+import {
+  EXTRA_COVER_INCLUDED,
+  publishedShippingOptions,
+  SIGNATURE_REQUIRED_OVER,
+} from '@/lib/constants/shipping'
+
+const FIRST_AU_POSTAGE = `$${((publishedShippingOptions('AU')[0]?.cents ?? 0) / 100).toFixed(2)}`
 
 export type Heading = { text: string; italic: string }
 export type Picture = { src: string; alt: string; position?: string }
@@ -60,6 +67,8 @@ export const SITE_CONTENT_DEFAULTS = {
       src: '/images/products/20211104_231959.jpg',
       alt: 'A polished white opal with green fire, held between two fingers',
     },
+    storyQuote:
+      'Opal is mysterious and wonderful. I don\u2019t think the uniqueness of opal is matched by many other things in this world\u2026',
     closingHeading: { text: 'Stephanie Caruana,', italic: 'founder and cutter.' },
     closingText:
       'She buys opal direct from Australian miners, mostly from Lightning Ridge and Coober Pedy, and has written about cutting it since 2020.',
@@ -82,6 +91,34 @@ export const SITE_CONTENT_DEFAULTS = {
       alt: 'Four Australian opals viewed together in natural light',
     },
     processHeading: { text: 'Clear decisions,', italic: 'one at a time.' },
+    steps: [
+      {
+        title: 'Tell us what matters',
+        copy: 'Occasion, style, metal, budget and timing. A rough idea is enough.',
+      },
+      {
+        title: 'Choose the opal',
+        copy: 'Pick one from the store, or ask for closer photos of other stones.',
+      },
+      {
+        title: 'Agree on the piece',
+        copy: 'Design, quote and timing are confirmed before work begins. Custom work, including its deposit, is not eligible for change-of-mind returns.',
+      },
+      {
+        title: 'Make and deliver',
+        copy: 'Made to the agreed brief and sent with care guidance.',
+      },
+    ],
+    quotes: [
+      {
+        handle: 'charlottejstudio',
+        text: 'new goodies from @thegoodopalco. steph is an awesome opal cutter and gal based in melbourne. check her out for custom parcels!',
+      },
+      {
+        handle: 'charlottejstudio',
+        text: 'still in awe of how beautiful this white opal is! @thegoodopalco custom cut it for me',
+      },
+    ],
     closingHeading: { text: 'Tell us what you', italic: 'have in mind.' },
     closingText:
       'Sketch a ring in 3D or send an enquiry. Steph quotes every piece before work begins.',
@@ -229,11 +266,19 @@ export const SITE_CONTENT_DEFAULTS = {
     heading: 'Shipping, without surprises.',
     lastUpdated: { date: '' },
     body: NO_BODY,
+    seo: seo(
+      'Shipping & Delivery | The Good Opal Co',
+      `Tracked Australia Post delivery from Cowra NSW, from ${FIRST_AU_POSTAGE} AUD within Australia. Insured over ${EXTRA_COVER_INCLUDED} AUD, signed for over ${SIGNATURE_REQUIRED_OVER} AUD.`
+    ),
   },
   returns: {
     heading: 'A clear way to make things right.',
     lastUpdated: { date: '' },
     body: NO_BODY,
+    seo: seo(
+      'Returns & Refunds | The Good Opal Co',
+      'Returns, change-of-mind, and faulty-item information for The Good Opal Co purchases.'
+    ),
   },
 } satisfies Record<string, Record<string, ContentValue>>
 

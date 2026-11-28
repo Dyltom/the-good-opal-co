@@ -59,6 +59,7 @@ import * as migration_20261123_090000_audit_events_and_product_trash from './202
 import * as migration_20261128_090000_site_content from './20261128_090000_site_content'
 import * as migration_20261128_120000_site_content_more_pages from './20261128_120000_site_content_more_pages'
 import * as migration_20261128_150000_site_content_seo_and_policies from './20261128_150000_site_content_seo_and_policies'
+import * as migration_20261129_090000_site_content_lists_and_policy_seo from './20261129_090000_site_content_lists_and_policy_seo'
 
 export const migrations = [
   {
@@ -365,5 +366,10 @@ export const migrations = [
     up: migration_20261128_150000_site_content_seo_and_policies.up,
     down: migration_20261128_150000_site_content_seo_and_policies.down,
     name: '20261128_150000_site_content_seo_and_policies',
+  },
+  {
+    up: migration_20261129_090000_site_content_lists_and_policy_seo.up,
+    down: migration_20261129_090000_site_content_lists_and_policy_seo.down,
+    name: '20261129_090000_site_content_lists_and_policy_seo',
   },
 ]

@@ -115,7 +115,7 @@ function seo(): Field {
   }
 }
 
-function policy(name: string, label: string): Tab {
+function policy(name: string, label: string, fields: Field[] = []): Tab {
   return {
     name,
     label,
@@ -144,6 +144,7 @@ function policy(name: string, label: string): Tab {
             'Leave empty to keep the current page. Once filled, this replaces the whole page text, so include every section.',
         },
       },
+      ...fields,
     ],
   }
 }
@@ -199,6 +200,7 @@ export const SiteContent: GlobalConfig = {
             picture('heroImage1', 'Top photo 1'),
             picture('heroImage2', 'Top photo 2'),
             picture('heroImage3', 'Top photo 3'),
+            paragraph('storyQuote', 'Quote from Steph’s guide'),
             ...closing(),
             seo(),
           ],
@@ -211,6 +213,14 @@ export const SiteContent: GlobalConfig = {
             paragraph('heroText', 'Top text'),
             picture('heroImage', 'Top photo'),
             heading('processHeading', 'How it works heading'),
+            list('steps', 'How it works steps', [
+              { name: 'title', label: 'Title' },
+              { name: 'copy', label: 'Text', long: true },
+            ]),
+            list('quotes', 'Jeweller quotes', [
+              { name: 'handle', label: 'Instagram handle, without the @' },
+              { name: 'text', label: 'Quote', long: true },
+            ]),
             ...closing(),
             seo(),
           ],
@@ -283,8 +293,8 @@ export const SiteContent: GlobalConfig = {
         policy('terms', 'Terms'),
         policy('privacy', 'Privacy'),
         policy('cookies', 'Cookies'),
-        policy('shipping', 'Shipping'),
-        policy('returns', 'Returns'),
+        policy('shipping', 'Shipping', [seo()]),
+        policy('returns', 'Returns', [seo()]),
       ],
     },
   ],

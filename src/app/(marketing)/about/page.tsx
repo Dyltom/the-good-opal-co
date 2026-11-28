@@ -16,7 +16,6 @@ export function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic'
 
 const GUIDE = {
-  text: 'Opal is mysterious and wonderful. I don\u2019t think the uniqueness of opal is matched by many other things in this world\u2026',
   post: 'opal-cutting-a-beginners-guide',
   title: 'Opal Cutting: A Free Beginner\u2019s Guide',
   date: 'September 2020',
@@ -93,7 +92,7 @@ export default async function AboutPage() {
         <div className="mx-auto max-w-[44rem] pt-sec text-center">
           <figure>
             <blockquote className="text-pretty font-serif text-[clamp(1.625rem,2.6vw,2.375rem)] leading-[1.2] tracking-[-0.015em] text-ink">
-              <p>&ldquo;{GUIDE.text}&rdquo;</p>
+              <p>&ldquo;{content.storyQuote}&rdquo;</p>
             </blockquote>
             <figcaption className="mt-5 text-[13px] text-ink-3">
               Stephanie Caruana, <cite className="italic">{GUIDE.title}</cite>, {GUIDE.date}

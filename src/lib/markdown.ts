@@ -9,10 +9,12 @@ function escapeHtml(text: string): string {
 }
 
 function inline(text: string): string {
-  return escapeHtml(text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1')).replace(
-    /\[([^\]]+)\]\(([^)\s]+)\)/g,
-    '<a href="$2">$1</a>'
-  )
+  return escapeHtml(text)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\*\*(?!\s)(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w])__(?!\s)(.+?)__(?!\w)/g, '$1<strong>$2</strong>')
+    .replace(/\*(?![\s*])(.+?)\*/g, '<em>$1</em>')
+    .replace(/(^|[^\w])_(?![\s_])(.+?)_(?!\w)/g, '$1<em>$2</em>')
 }
 
 function markdownToHtml(markdown: string): string {

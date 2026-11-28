@@ -1,20 +1,11 @@
-const JEWELLER_QUOTES = [
-  {
-    handle: 'charlottejstudio',
-    text: 'new goodies from @thegoodopalco. steph is an awesome opal cutter and gal based in melbourne. check her out for custom parcels!',
-  },
-  {
-    handle: 'charlottejstudio',
-    text: 'still in awe of how beautiful this white opal is! @thegoodopalco custom cut it for me',
-  },
-] as const
+type JewellerQuote = { handle: string; text: string }
 
-export function JewellerQuotes() {
+export function JewellerQuotes({ quotes }: { quotes: JewellerQuote[] }) {
   return (
     <div>
       <ul className="grid gap-5 sm:grid-cols-2 sm:gap-[clamp(16px,2vw,32px)]">
-        {JEWELLER_QUOTES.map((quote) => (
-          <li key={quote.text}>
+        {quotes.map((quote, index) => (
+          <li key={`${index}-${quote.text}`}>
             <figure>
               <blockquote className="text-pretty font-serif text-[19px] leading-[1.3] tracking-[-0.01em] text-ink">
                 <p>&ldquo;{quote.text}&rdquo;</p>
