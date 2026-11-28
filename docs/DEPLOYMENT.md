@@ -18,6 +18,12 @@ the old container until it exits, so `deploy/traefik-goodopal.yaml` (copied to
 with a retry, which moves a refused request to the new container instead of returning 502.
 If the Coolify application is recreated, update the service name in that file.
 
+Monitoring: `deploy/watchdog/` is a systemd timer on the VPS (`/usr/local/bin/goodopal-watchdog.sh`)
+that checks `/api/health` and the home page every 2 minutes and emails `ALERT_EMAIL` after two
+failed checks in a row, and again on recovery. It reads `RESEND_API_KEY`, `EMAIL_FROM` and
+`ALERT_EMAIL` from `/root/.config/goodopal-watchdog.env` (mode 600) so it works while the app is
+down. Errors inside the app are emailed by `/api/cron/error-alerts`; both go to `ALERT_EMAIL`.
+
 Generated ring-builder opal faces live in the same volume at the input-addressed
 path `UPLOAD_DIR/builder/opal-faces/v{generatorVersion}/{inputHash}.png`;
 `inputHash` covers the source-image hash, approved contour, crop, aspect, size,
