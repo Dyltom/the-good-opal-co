@@ -15,8 +15,8 @@ import { getPageContent, pageMetadata } from '@/lib/site-content'
 import { LISTED_PRODUCTS } from '@/lib/catalog-visibility'
 import { withSalePrice } from '@/lib/promotions'
 import {
-  cheapestShippingOption,
   EXTRA_COVER_INCLUDED,
+  FREE_AU_SHIPPING,
   RETURN_WINDOW_DAYS,
 } from '@/lib/constants/shipping'
 import { caratWeight, storeLabel } from '@/app/(marketing)/store/store-query'
@@ -173,7 +173,7 @@ const FACTS = [
   ['Shown as it is', 'Never recoloured.'],
   [
     'Shipping',
-    `From $${(cheapestShippingOption('AU', 0).cents / 100).toFixed(2)}, insured over $${EXTRA_COVER_INCLUDED}.`,
+    `${FREE_AU_SHIPPING}, insured over $${EXTRA_COVER_INCLUDED}.`,
   ],
   ['Returns', `${RETURN_WINDOW_DAYS} days, change of mind.`],
   ['Checkout', 'Stripe or PayPal.'],

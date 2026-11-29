@@ -13,7 +13,8 @@ import { ReviewsSection } from '@/components/reviews/ReviewsSection'
 import { cn, formatCurrency, savePercent } from '@/lib/utils'
 import {
   cheapestShippingOption,
-  extraCoverCents,
+  FREE_AU_SHIPPING,
+  needsExtraCover,
   needsSignature,
 } from '@/lib/constants/shipping'
 import { getPayload } from '@/lib/payload'
@@ -299,6 +300,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     {formatCurrency(product.price, 'AUD')}
                   </span>
                   <span className="text-[13px] text-ink-2">AUD</span>
+                  {isDeposit ? null : (
+                    <span className="text-[13px] text-ink-2">{FREE_AU_SHIPPING}</span>
+                  )}
                   {discount && product.compareAtPrice ? (
                     <span className="text-[13px] text-ink-2">
                       <span className="line-through">{formatCurrency(product.compareAtPrice, 'AUD')}</span>{' '}
@@ -410,7 +414,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                         <span>
                           {isDeposit
                             ? 'No shipping charge on the deposit.'
-                            : `Tracked Australia Post shipping at its published price: from $${(cheapestShippingOption('AU', product.price).cents / 100).toFixed(2)} AUD in Australia${extraCoverCents('AU', product.price) > 0 ? `, insured for its value${needsSignature('AU', product.price) ? ' and signed for on delivery' : ''},` : ''} and from $${(cheapestShippingOption('NZ', product.price).cents / 100).toFixed(2)} AUD overseas.`}{' '}
+                            : `Free tracked Australia Post shipping in Australia${needsExtraCover('AU', product.price) ? `, insured for its value${needsSignature('AU', product.price) ? ' and signed for on delivery' : ''},` : ''} and from $${(cheapestShippingOption('NZ', product.price).cents / 100).toFixed(2)} AUD overseas.`}{' '}
                           <Link href="/shipping" className="text-ink underline underline-offset-4">
                             Rates
                           </Link>
@@ -479,7 +483,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
           <ReviewsSection
             productId={product.id}
-            title="From the person who bought it."
+            title="What people say about Steph's work."
             className="mx-gut mt-12 border-t border-rule pt-10 md:mt-16"
           />
 

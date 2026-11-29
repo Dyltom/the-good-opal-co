@@ -3,7 +3,6 @@ import {
   DELIVERY_ESTIMATE,
   EXTRA_COVER_INCLUDED,
   EXTRA_COVER_MAX,
-  extraCoverCents,
   SIGNATURE_REQUIRED_OVER,
   publishedShippingOptions,
   RETURN_WINDOW_DAYS,
@@ -151,16 +150,16 @@ function storeFacts(input: DiscoveryInput): string[] {
     '',
     '## Shipping',
     '',
-    '- Tracked Australia Post shipping, charged at Australia Post\'s published price for the destination:',
+    '- Tracked Australia Post shipping, free within Australia and at Australia Post\'s published price overseas:',
     ...SHIPPING_COUNTRIES.map(
       (country) =>
         `  - ${SHIPPING_COUNTRY_NAMES[country]}: ${publishedShippingOptions(country)
-          .map((option) => `${option.label} ${aud(option.cents / 100)}`)
+          .map((option) => (option.cents === 0 ? option.label : `${option.label} ${aud(option.cents / 100)}`))
           .join(', ')} per order.`
     ),
     `- We ship only to ${shippingCountryList()}. Australia Post does not carry jewellery or precious stones to Japan, the United Kingdom, Canada or Hong Kong. Singapore needs an import permit for loose stones, so loose opals cannot be sent there; jewellery can.`,
     '- Import duties, taxes, and local charges on international orders are paid by the recipient.',
-    `- Every order within Australia over ${aud(EXTRA_COVER_INCLUDED)} ships with Australia Post Extra Cover for its value, up to ${aud(EXTRA_COVER_MAX)}, plus signature on delivery over ${aud(SIGNATURE_REQUIRED_OVER)}, added to the postage at Australia Post's price: an order of ${aud(650)} adds ${aud(extraCoverCents('AU', 650) / 100)}.`,
+    `- Every order within Australia over ${aud(EXTRA_COVER_INCLUDED)} ships with Australia Post Extra Cover for its value, up to ${aud(EXTRA_COVER_MAX)}, plus signature on delivery over ${aud(SIGNATURE_REQUIRED_OVER)}, at no charge to the customer.`,
     `- ${DELIVERY_ESTIMATE}`,
     '- Tracking details are sent when the carrier accepts the parcel.',
     `- Full policy: ${markdownLink('Shipping', '/shipping')}`,

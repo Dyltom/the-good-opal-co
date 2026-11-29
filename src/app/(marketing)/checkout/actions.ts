@@ -252,7 +252,7 @@ export async function createCheckoutSession(input: {
         mode: 'payment',
         client_reference_id: checkoutAttemptId,
         expires_at: Math.floor(expiresAt.getTime() / 1000),
-        phone_number_collection: { enabled: true },
+        phone_number_collection: { enabled: country !== 'AU' },
         ...(email ? { customer_email: email } : {}),
         ...(coupon
           ? { discounts: [{ coupon: coupon.id }] }

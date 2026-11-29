@@ -92,7 +92,7 @@ describe('Google Merchant feed', () => {
     expect(feed).not.toContain('<g:id>DEPOSIT</g:id>')
   })
 
-  test('quotes the real per-country shipping charge, with Extra Cover in Australia over $100', () => {
+  test('gives Australian shipping as free and overseas at the real per-country charge', () => {
     const feed = buildGoogleMerchantFeed([
       catalogProduct({ sku: 'LOW', price: 90 }),
       catalogProduct({ sku: 'HIGH', price: 500 }),
@@ -102,10 +102,10 @@ describe('Google Merchant feed', () => {
         new RegExp(`<g:country>${country}</g:country>.*?<g:price>([^<]+)</g:price>`)
       )?.[1]
 
-    expect(shipping('LOW', 'AU')).toBe('10.20 AUD')
+    expect(shipping('LOW', 'AU')).toBe('0.00 AUD')
     expect(shipping('LOW', 'NZ')).toBe('17.90 AUD')
     expect(shipping('LOW', 'US')).toBe('23.05 AUD')
-    expect(shipping('HIGH', 'AU')).toBe('20.20 AUD')
+    expect(shipping('HIGH', 'AU')).toBe('0.00 AUD')
     expect(shipping('HIGH', 'US')).toBe('23.05 AUD')
   })
 

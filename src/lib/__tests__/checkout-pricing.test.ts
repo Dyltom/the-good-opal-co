@@ -6,33 +6,26 @@ const prices = (country: Parameters<typeof shippingOptions>[0], subtotal: number
   shippingOptions(country, subtotal).map(({ label, cents }) => [label, cents])
 
 describe('Australia Post shipping options', () => {
-  test('offers Parcel Post and Express Post at the MyPost Business price within Australia', () => {
+  test('ships free by Parcel Post within Australia, with Express Post costing only the difference', () => {
     expect(prices('AU', 100)).toEqual([
-      ['Parcel Post', 1020],
-      ['Express Post', 1320],
+      ['Free Parcel Post', 0],
+      ['Express Post', 300],
     ])
   })
 
-  test('insures every Australian order over $100, adding signature on delivery only over $500', () => {
+  test('labels Australian orders over $100 as insured and over $500 as signed for, without charging for either', () => {
     expect(prices('AU', 150)).toEqual([
-      ['Parcel Post with Extra Cover for $150', 1020 + 250],
-      ['Express Post with Extra Cover for $150', 1320 + 250],
-    ])
-    expect(prices('AU', 500)).toEqual([
-      ['Parcel Post with Extra Cover for $500', 1020 + 4 * 250],
-      ['Express Post with Extra Cover for $500', 1320 + 4 * 250],
+      ['Free Parcel Post, insured for $150', 0],
+      ['Express Post, insured for $150', 300],
     ])
     expect(prices('AU', 650)).toEqual([
-      ['Parcel Post with Extra Cover for $650 and signature', 1020 + 6 * 250 + 295],
-      ['Express Post with Extra Cover for $650 and signature', 1320 + 6 * 250 + 295],
+      ['Free Parcel Post, insured for $650 with signature', 0],
+      ['Express Post, insured for $650 with signature', 300],
     ])
   })
 
-  test('caps Extra Cover at $5,000', () => {
-    expect(prices('AU', 6000)).toContainEqual([
-      'Parcel Post with Extra Cover for $5,000 and signature',
-      1020 + 49 * 250 + 295,
-    ])
+  test('caps Extra Cover at $5,000 and still charges nothing for standard', () => {
+    expect(prices('AU', 6000)).toContainEqual(['Free Parcel Post, insured for $5,000 with signature', 0])
   })
 
   test('charges each overseas zone its published standard and express price', () => {
@@ -41,29 +34,26 @@ describe('Australia Post shipping options', () => {
     expect(prices('US', 100)).toEqual([['International Standard', 2305], ['International Express', 4005]])
   })
 
-  test('charges postage on large orders too', () => {
+  test('charges overseas postage on large orders too', () => {
     expect(prices('US', 5000)).toEqual([['International Standard', 2305], ['International Express', 4005]])
   })
 })
 
 describe('checkout pricing', () => {
-  test('estimates the total with the cheapest insured option', () => {
-    const pricing = calculateCheckoutPricing([{ price: 250, quantity: 2 }])
-
-    expect(pricing.shippingCents).toBe(1020 + 4 * 250)
-    expect(pricing.totalCents).toBe(50000 + 2020)
-    expect(pricing.shippingOptions).toHaveLength(2)
+  test('charges nothing for standard shipping in Australia at any order value', () => {
+    for (const price of [20, 250, 600, 6000]) {
+      const pricing = calculateCheckoutPricing([{ price, quantity: 1 }])
+      expect(pricing.shippingCents).toBe(0)
+      expect(pricing.totalCents).toBe(price * 100)
+    }
   })
 
-  test('charges the chosen express postage and offers it first at checkout', () => {
-    const pricing = calculateCheckoutPricing([{ price: 80, quantity: 1 }], 'AU', 'express')
-
-    expect(pricing.shippingCents).toBe(1320)
-    expect(pricing.totalCents).toBe(8000 + 1320)
-    expect(pricing.shippingOptions.map((option) => option.label)).toEqual([
-      'Express Post',
-      'Parcel Post',
-    ])
+  test('charges only the $3 difference for Express Post in Australia, even when insured', () => {
+    for (const price of [80, 650]) {
+      const pricing = calculateCheckoutPricing([{ price, quantity: 1 }], 'AU', 'express')
+      expect(pricing.shippingCents).toBe(300)
+      expect(pricing.shippingOptions[0]?.label).toMatch(/^Express Post/)
+    }
   })
 
   test('prices shipping for the chosen country', () => {
@@ -87,7 +77,7 @@ describe('checkout pricing', () => {
     ])
 
     expect(pricing.subtotal).toBe(550)
-    expect(pricing.shippingCents).toBe(1020)
+    expect(pricing.shippingOptions[0]?.label).toBe('Free Parcel Post')
   })
 
   test('converts dollar amounts to Stripe cents', () => {

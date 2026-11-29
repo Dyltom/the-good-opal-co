@@ -271,6 +271,7 @@ describe('checkout Server Action', () => {
 
     const params = createStripeSession.mock.calls[0]?.[0]
     expect(params.shipping_address_collection.allowed_countries).toEqual(['NZ'])
+    expect(params.phone_number_collection).toEqual({ enabled: true })
     expect(
       params.shipping_options.map(
         (option: { shipping_rate_data: { display_name: string; fixed_amount: { amount: number } } }) => [
@@ -284,7 +285,7 @@ describe('checkout Server Action', () => {
     ])
   })
 
-  test('sends Stripe only insured options for an Australian order over $100', async () => {
+  test('ships an insured Australian order free, with express at the difference, without asking for a phone', async () => {
     getCart.mockResolvedValue({
       items: [{ productId: '1', slug: 'opal-ring', name: 'Opal ring', price: 500, quantity: 1 }],
       total: 500,
@@ -295,17 +296,18 @@ describe('checkout Server Action', () => {
 
     const params = createStripeSession.mock.calls[0]?.[0]
     expect(params.shipping_address_collection.allowed_countries).toEqual(['AU'])
+    expect(params.phone_number_collection).toEqual({ enabled: false })
     expect(params.shipping_options).toEqual([
       expect.objectContaining({
         shipping_rate_data: expect.objectContaining({
-          display_name: 'Parcel Post with Extra Cover for $500',
-          fixed_amount: { amount: 2020, currency: 'aud' },
+          display_name: 'Free Parcel Post, insured for $500',
+          fixed_amount: { amount: 0, currency: 'aud' },
         }),
       }),
       expect.objectContaining({
         shipping_rate_data: expect.objectContaining({
-          display_name: 'Express Post with Extra Cover for $500',
-          fixed_amount: { amount: 2320, currency: 'aud' },
+          display_name: 'Express Post, insured for $500',
+          fixed_amount: { amount: 300, currency: 'aud' },
         }),
       }),
     ])
