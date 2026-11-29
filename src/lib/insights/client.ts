@@ -3,6 +3,12 @@ import {
   type ClientInsightEvent,
   type InsightDetail,
 } from './events'
+import {
+  AD_CLICK_COOKIE,
+  AD_CLICK_MAX_AGE_SECONDS,
+  adClickIdFromSearch,
+  formatAdClickId,
+} from '@/lib/ads/click-id'
 
 interface Entry {
   landing: string
@@ -28,6 +34,14 @@ function captureEntry(): Entry {
     utmCampaign: params.get('utm_campaign') ?? undefined,
   }
   return entry
+}
+
+export function rememberAdClick(): void {
+  if (typeof window === 'undefined') return
+  const click = adClickIdFromSearch(window.location.search)
+  if (!click) return
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${AD_CLICK_COOKIE}=${formatAdClickId(click)}; Max-Age=${AD_CLICK_MAX_AGE_SECONDS}; Path=/; SameSite=Lax${secure}`
 }
 
 export function landingPath(): string | undefined {

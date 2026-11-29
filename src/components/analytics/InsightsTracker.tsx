@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useReportWebVitals } from 'next/web-vitals'
 import { trackClientError } from '@/lib/analytics'
-import { captureInsight, landingPath } from '@/lib/insights/client'
+import { captureInsight, landingPath, rememberAdClick } from '@/lib/insights/client'
 import { WEB_VITAL_METRICS, type WebVitalMetric } from '@/lib/insights/events'
 import { trackEngagement, trackRageClicks } from '@/lib/insights/page-signals'
 
@@ -47,6 +47,8 @@ export function InsightsTracker() {
     captureInsight('page_view')
     return trackEngagement(pathname)
   }, [pathname])
+
+  useEffect(() => rememberAdClick(), [])
 
   useEffect(() => trackRageClicks(), [])
 
