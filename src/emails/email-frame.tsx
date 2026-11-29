@@ -568,10 +568,11 @@ interface EmailFrameProps {
   supportEmail: string
   footnote?: ReactNode
   forOwner?: boolean
+  closingBand?: boolean
   children: ReactNode
 }
 
-export function EmailFrame({ preview, baseUrl, supportEmail, footnote, forOwner = false, children }: EmailFrameProps) {
+export function EmailFrame({ preview, baseUrl, supportEmail, footnote, forOwner = false, closingBand = true, children }: EmailFrameProps) {
   const footerText = { color: emailColors.ink3, fontFamily: emailSans, fontSize: '13px', lineHeight: 1.65, margin: '0 0 10px' } as const
   const footerLink = { color: emailColors.ink2, textDecoration: 'none' } as const
 
@@ -626,7 +627,7 @@ export function EmailFrame({ preview, baseUrl, supportEmail, footnote, forOwner 
                 </table>
               </td>
             </tr>
-            {baseUrl && !forOwner ? (
+            {baseUrl && !forOwner && closingBand ? (
               <tr>
                 <td style={{ paddingTop: '16px' }}>
                   <ClosingBand baseUrl={baseUrl} />

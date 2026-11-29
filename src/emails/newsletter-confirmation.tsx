@@ -9,7 +9,7 @@ interface NewsletterConfirmationEmailProps {
 
 export function NewsletterConfirmationEmail({ confirmationUrl, email, baseUrl, supportEmail }: NewsletterConfirmationEmailProps) {
   return (
-    <EmailFrame preview="One click to confirm, and you will hear about new opals first." baseUrl={baseUrl} supportEmail={supportEmail}>
+    <EmailFrame preview="One click to confirm, and you will hear about new opals first." baseUrl={baseUrl} supportEmail={supportEmail} closingBand={false}>
       <Heading>One click and you are on the list</Heading>
       <Text>Confirm that {email} should get our emails about new opals, new pieces and sales.</Text>
       <EmailButton href={confirmationUrl}>Confirm my email</EmailButton>
