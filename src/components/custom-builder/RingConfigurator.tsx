@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Share2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Search, Share2 } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { getPhotoPlacementScaleMax } from '@/lib/custom-builder/photo-crop'
 import { getBuilderOpalPhotoSource } from '@/lib/custom-builder/opal-photo-source'
@@ -13,6 +13,12 @@ import type { RingDesignRenderManifest } from '@/lib/custom-builder/ring-design-
 import { selectRingRenderModel } from '@/lib/custom-builder/ring-render-model'
 import { estimateRingPrice, formatWholeDollars } from '@/lib/custom-builder/pricing'
 import type { MetalSpot } from '@/lib/custom-builder/pricing'
+import {
+  BezelRingIcon,
+  ClawRingIcon,
+  GranulatedHaloRingIcon,
+  OpalCabochonIcon,
+} from '@/components/icons/OpalIcons'
 import {
   applyRingStyle,
   configWithOpal,
@@ -29,11 +35,16 @@ import { OpalFaceImage } from './OpalFaceImage'
 import { OpalPlacementEditor } from './OpalPlacementEditor'
 import { ViewerErrorBoundary } from './ViewerErrorBoundary'
 import { getRenderedStoneAspect } from './geometry'
+import {
+  metalFinishList,
+  metalFinishPresets,
+  type MetalFinishId,
+} from './procedural-textures'
 
 const RingPreview = dynamic(() => import('./RingPreview').then((module) => module.RingPreview), {
   ssr: false,
   loading: () => (
-    <div className="h-[36svh] min-h-[16rem] animate-pulse bg-[#eae6de] sm:aspect-[5/4] sm:h-auto sm:min-h-0 lg:aspect-auto lg:h-full" />
+    <div className="h-[40svh] min-h-[17.5rem] animate-pulse bg-[#eae6de] sm:aspect-[5/4] sm:h-auto sm:min-h-0 lg:aspect-auto lg:h-full" />
   ),
 })
 
@@ -62,6 +73,45 @@ const kindLabels: Record<BuilderOpal['selectionKind'], string> = {
   specimen: 'Specimen',
 }
 
+const metalSwatchGradients: Record<RingConfig['metal'], string> = {
+  'sterling-silver':
+    'radial-gradient(circle at 30% 28%, #ffffff 0%, #e4e7ec 42%, #adb4be 78%, #7b828d 100%)',
+  '9ct-gold':
+    'radial-gradient(circle at 30% 28%, #fff6dd 0%, #e7d19d 42%, #be9e5b 78%, #8f7236 100%)',
+  '14k-gold':
+    'radial-gradient(circle at 30% 28%, #fff5d1 0%, #e9c97a 42%, #bf9642 78%, #8c6922 100%)',
+  '18k-gold':
+    'radial-gradient(circle at 30% 28%, #fff2be 0%, #f0c95e 40%, #c69628 78%, #8e6712 100%)',
+  'white-gold':
+    'radial-gradient(circle at 30% 28%, #ffffff 0%, #ebece9 44%, #c2c5c1 78%, #8d918c 100%)',
+  'rose-gold':
+    'radial-gradient(circle at 30% 28%, #ffede4 0%, #e8b39c 42%, #c27f64 78%, #8d533d 100%)',
+  platinum:
+    'radial-gradient(circle at 30% 28%, #ffffff 0%, #dfe3e8 42%, #a8aeb8 78%, #737a84 100%)',
+}
+
+const usToAuRingSize: Record<number, string> = {
+  4: 'H',
+  4.5: 'I',
+  5: 'J½',
+  5.5: 'K½',
+  6: 'L½',
+  6.5: 'M½',
+  7: 'N½',
+  7.5: 'O½',
+  8: 'P½',
+  8.5: 'Q½',
+  9: 'R½',
+  9.5: 'S½',
+  10: 'T½',
+  10.5: 'U½',
+  11: 'V½',
+  11.5: 'W½',
+  12: 'X½',
+  12.5: 'Y½',
+  13: 'Z+1',
+}
+
 function designUrlForConfig(config: RingConfig): URL {
   const url = new URL(window.location.href)
   url.search = mergeRingConfigSearchParams(url.searchParams, config).toString()
@@ -77,6 +127,16 @@ function StepLegend({ step, children }: { step: string; children: ReactNode }) {
       {children}
     </legend>
   )
+}
+
+function SettingBadgeIcon({ setting }: { setting: RingConfig['setting'] }) {
+  if (setting === 'beaded') {
+    return <GranulatedHaloRingIcon className="h-3.5 w-3.5" />
+  }
+  if (setting.startsWith('claw')) {
+    return <ClawRingIcon className="h-3.5 w-3.5" />
+  }
+  return <BezelRingIcon className="h-3.5 w-3.5" />
 }
 
 function OptionGroup<K extends keyof RingConfig>({
@@ -95,6 +155,10 @@ function OptionGroup<K extends keyof RingConfig>({
       <div className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => {
           const selected = option.id === value
+          const gradient =
+            configKey === 'metal'
+              ? metalSwatchGradients[option.id as RingConfig['metal']]
+              : undefined
           return (
             <button
               key={option.id}
@@ -112,10 +176,14 @@ function OptionGroup<K extends keyof RingConfig>({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'h-7 w-7 shrink-0 rounded-full shadow-[inset_0_-3px_6px_rgb(0_0_0/0.18),inset_0_3px_6px_rgb(255_255_255/0.55)]',
-                    selected ? 'ring-1 ring-bg/40' : 'ring-1 ring-black/10'
+                    'h-7 w-7 shrink-0 rounded-full shadow-[inset_0_-3px_6px_rgb(0_0_0/0.22),inset_0_2px_5px_rgb(255_255_255/0.65)]',
+                    selected ? 'ring-1 ring-bg/45' : 'ring-1 ring-black/15'
                   )}
-                  style={{ backgroundColor: option.colour }}
+                  style={
+                    gradient
+                      ? { backgroundImage: gradient }
+                      : { backgroundColor: option.colour }
+                  }
                 />
               )}
               {option.label}
@@ -207,17 +275,21 @@ function OpalPicker({
     <fieldset>
       <StepLegend step="03">Opal</StepLegend>
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <div>
+        <div className="relative">
           <label htmlFor="opal-search" className="sr-only">
             Search available opals
           </label>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+          />
           <input
             id="opal-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search type or origin"
-            className="min-h-11 w-full rounded-full border border-rule bg-bg px-4 text-sm text-ink placeholder:text-ink-2 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="min-h-11 w-full rounded-full border border-rule bg-bg pl-9 pr-4 text-sm text-ink placeholder:text-ink-2 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
         <div>
@@ -305,8 +377,9 @@ function OpalPicker({
         </button>
       )}
       {selectedOpal && (
-        <div className="mt-3 rounded-sm border border-rule bg-bg px-3.5 py-3">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">
+        <div className="mt-3 rounded-sm border border-rule bg-plinth/50 px-3.5 py-3">
+          <p className="inline-flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-accent">
+            <OpalCabochonIcon className="h-3.5 w-3.5 shrink-0" />
             {kindLabels[selectedOpal.selectionKind]}
           </p>
           <p className="mt-1 text-sm font-medium leading-5">{selectedOpal.name}</p>
@@ -390,8 +463,14 @@ function RingStylePicker({
                   alt=""
                   fill
                   sizes="(max-width: 1024px) 22vw, 110px"
-                  className="rounded-[6px] object-cover transition-transform duration-300 ease-out group-enabled:group-hover:scale-[1.05]"
+                  className="rounded-[2px] object-cover transition-transform duration-300 ease-out group-enabled:group-hover:scale-[1.05]"
                 />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-bg/90 text-ink shadow-sm"
+                >
+                  <SettingBadgeIcon setting={style.setting} />
+                </span>
               </span>
               <span className="mt-1.5 block truncate text-xs font-medium">{style.label}</span>
               {fitBadge && (
@@ -437,6 +516,7 @@ export function RingConfigurator({
     const styled = applyRingStyle(initialConfig, initialOpal.visual.recommendedStyle)
     return { ...styled, shape: shapeForOpal(initialOpal) }
   })
+  const [metalFinish, setMetalFinish] = useState<MetalFinishId>('polished')
   const [shareStatus, setShareStatus] = useState('')
   const selectedOpal = useMemo(
     () => opals.find((opal) => opal.id === config.opalId),
@@ -501,9 +581,12 @@ export function RingConfigurator({
           : 'Ring only. Pick an opal to see the total'
   const estimate = estimateTotal ? `${estimateTotal}. ${estimateDetail}` : estimateDetail
   const isStartingDesign = useMemo(
-    () => JSON.stringify(config) === JSON.stringify(initialConfig),
-    [config, initialConfig]
+    () => JSON.stringify(config) === JSON.stringify(initialConfig) && metalFinish === 'polished',
+    [config, initialConfig, metalFinish]
   )
+  const activeFinishPreset = metalFinishPresets[metalFinish]
+  const innerDiameterMm = (14.9 + (config.size - 4) * 0.815).toFixed(1)
+  const auRingLetter = usToAuRingSize[config.size] ?? 'N½'
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -556,7 +639,7 @@ export function RingConfigurator({
   const contactParams = new URLSearchParams({
     subject: 'custom-design',
     product: `Custom ring concept: ${description}`,
-    message: `I created a custom ring concept and would like to discuss stone availability, final design, timing, and an exact quote.\n\nConcept: ${description}\n\nBuilder estimate (AUD): ${estimate}`,
+    message: `I created a custom ring concept and would like to discuss stone availability, final design, timing, and an exact quote.\n\nConcept: ${description}\nBench finish: ${activeFinishPreset.label}\n\nBuilder estimate (AUD): ${estimate}`,
     design: JSON.stringify(config),
   })
   const viewerResetKey = JSON.stringify([
@@ -574,6 +657,7 @@ export function RingConfigurator({
             <RingPreview
               config={config}
               description={description}
+              metalFinish={metalFinish}
               reference={{
                 image: selectedStyle.referenceImage,
                 name: selectedStyle.referenceName,
@@ -614,7 +698,7 @@ export function RingConfigurator({
             )}
 
             <div className="mt-5 divide-y divide-rule [&>*:first-child]:pt-2 [&>*]:py-6">
-              <div>
+              <div className="space-y-4">
                 <OptionGroup
                   step="01"
                   label="Metal"
@@ -624,6 +708,33 @@ export function RingConfigurator({
                   onChange={updateConfig}
                   note="Our reference rings are sterling silver; gold and platinum are made to order"
                 />
+                <div role="group" aria-label="Bench surface finish">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+                    Bench finish
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {metalFinishList.map((preset) => {
+                      const active = metalFinish === preset.id
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setMetalFinish(preset.id)}
+                          className={cn(
+                            'inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                            active
+                              ? 'border-ink bg-ink text-bg'
+                              : 'border-rule bg-bg text-ink hover:border-rule-2'
+                          )}
+                        >
+                          {preset.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-2">{activeFinishPreset.detail}</p>
+                </div>
               </div>
               <div>
                 <RingStylePicker
@@ -667,7 +778,7 @@ export function RingConfigurator({
 
               <fieldset>
                 <StepLegend step={hasEditableOpalPhoto ? '05' : '04'}>Ring size</StepLegend>
-                <div className="mt-3 flex items-center gap-4">
+                <div className="mt-3 flex flex-wrap items-center gap-3">
                   <select
                     value={config.size}
                     onChange={(event) => updateConfig('size', Number(event.target.value))}
@@ -683,17 +794,23 @@ export function RingConfigurator({
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs leading-5 text-ink-2">
-                    Know an AU or UK letter size instead? Add it to your enquiry. We confirm sizing
-                    before making.
-                  </p>
+                  <span className="inline-flex min-h-9 items-center rounded-full border border-rule bg-plinth/60 px-3 text-xs font-medium text-ink">
+                    AU / UK {auRingLetter} · {innerDiameterMm} mm
+                  </span>
                 </div>
+                <p className="mt-2 text-xs leading-5 text-ink-2">
+                  Know an AU or UK letter size instead? Add it to your enquiry. We confirm sizing
+                  before making.
+                </p>
               </fieldset>
             </div>
 
             <button
               type="button"
-              onClick={() => setConfig(initialConfig)}
+              onClick={() => {
+                setConfig(initialConfig)
+                setMetalFinish('polished')
+              }}
               disabled={isStartingDesign}
               className="inline-flex min-h-10 items-center gap-2 text-xs text-ink-2 underline decoration-ink-3 underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
