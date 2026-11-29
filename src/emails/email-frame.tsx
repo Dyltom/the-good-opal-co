@@ -31,6 +31,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: 2px; }
   .gop-pad { padding-left: 20px !important; padding-right: 20px !important; }
   .gop-h1 { font-size: 27px !important; }
   .gop-photo { width: 96px !important; }
+  .gop-hero { width: 200px !important; }
 }
 @media (prefers-color-scheme: dark) {
   .gop-page { background-color: ${darkColors.page} !important; }
@@ -38,6 +39,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: 2px; }
   .gop-ink { color: ${darkColors.ink} !important; }
   .gop-muted { color: ${darkColors.muted} !important; }
   .gop-rule { border-color: ${darkColors.rule} !important; }
+  .gop-step-on { border-color: ${darkColors.ink} !important; }
   .gop-btn { background-color: ${darkColors.ink} !important; }
   .gop-btn a { color: ${darkColors.page} !important; }
 }
@@ -241,7 +243,8 @@ export function PieceList({ pieces, baseUrl }: { pieces: EmailPiece[]; baseUrl: 
                 ) : null}
                 {quantity > 1 ? (
                   <p className="gop-muted" style={{ color: emailColors.muted, fontFamily: emailSans, fontSize: '14px', lineHeight: 1.5, margin: '2px 0 0' }}>
-                    {quantity} × {piece.price !== undefined ? aud(piece.price) : 'piece'}
+                    Quantity {quantity}
+                    {piece.price !== undefined ? ` · ${aud(piece.price)} each` : ''}
                   </p>
                 ) : null}
                 {piece.note ? (
@@ -253,6 +256,79 @@ export function PieceList({ pieces, baseUrl }: { pieces: EmailPiece[]; baseUrl: 
             </tr>
           )
         })}
+      </tbody>
+    </table>
+  )
+}
+
+export function HeroPiece({ piece, baseUrl }: { piece: EmailPiece | undefined; baseUrl: string }) {
+  const image = absoluteUrl(baseUrl, piece?.image)
+  if (!piece || !image) return null
+  const photo = (
+    <img
+      className="gop-hero"
+      src={image}
+      alt={piece.name}
+      width="240"
+      style={{ display: 'block', height: 'auto', margin: '0 auto', width: '240px' }}
+    />
+  )
+  return (
+    <table {...table} width="100%" style={{ margin: '0 0 32px' }}>
+      <tbody>
+        <tr>
+          <td className="gop-plinth" align="center" style={{ backgroundColor: emailColors.plinth, padding: '32px 24px 22px' }}>
+            {piece.href ? <a href={piece.href}>{photo}</a> : photo}
+            <p
+              className="gop-muted"
+              style={{ color: emailColors.muted, fontFamily: emailSerif, fontSize: '16px', fontStyle: 'italic', lineHeight: 1.4, margin: '16px 0 0', textAlign: 'center' }}
+            >
+              {piece.name}
+            </p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+const orderSteps = ['Ordered', 'Packed', 'Shipped', 'Delivered'] as const
+
+export type OrderStep = (typeof orderSteps)[number]
+
+export function OrderProgress({ current }: { current: OrderStep }) {
+  const reached = orderSteps.indexOf(current)
+  return (
+    <table {...table} width="100%" style={{ margin: '28px 0 36px' }}>
+      <tbody>
+        <tr>
+          {orderSteps.map((step, index) => {
+            const done = index <= reached
+            return (
+              <td
+                key={step}
+                className={done ? 'gop-step-on' : 'gop-rule'}
+                width="25%"
+                style={{ borderTop: `2px solid ${done ? emailColors.ink : emailColors.rule}`, padding: '10px 0 0', verticalAlign: 'top', width: '25%' }}
+              >
+                <span
+                  className={index === reached ? 'gop-ink' : 'gop-muted'}
+                  style={{
+                    color: index === reached ? emailColors.ink : emailColors.muted,
+                    fontFamily: emailSans,
+                    fontSize: '11px',
+                    fontWeight: index === reached ? 600 : 400,
+                    letterSpacing: '0.08em',
+                    lineHeight: 1.4,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {step}
+                </span>
+              </td>
+            )
+          })}
+        </tr>
       </tbody>
     </table>
   )

@@ -1,4 +1,4 @@
-import { EmailButton, EmailFrame, Facts, Heading, PieceList, Subheading, Text, TextLink, firstNameOf, type EmailPiece } from './email-frame'
+import { EmailButton, EmailFrame, Facts, Heading, HeroPiece, OrderProgress, PieceList, Subheading, Text, TextLink, firstNameOf, type EmailPiece } from './email-frame'
 
 interface ShippingNotificationEmailProps {
   baseUrl: string
@@ -25,8 +25,10 @@ export function ShippingNotificationEmail({
 
   return (
     <EmailFrame preview={`Order ${orderNumber} is on its way with ${carrier}. Tracking ${trackingNumber}.`} baseUrl={baseUrl} supportEmail={supportEmail}>
+      <HeroPiece piece={pieces[0]} baseUrl={baseUrl} />
       <Heading>{firstName ? `Your opal is on its way, ${firstName}.` : 'Your opal is on its way.'}</Heading>
       <Text>It is packed and has left us. Follow it with the tracking number below.</Text>
+      <OrderProgress current="Shipped" />
 
       <Facts
         rows={[

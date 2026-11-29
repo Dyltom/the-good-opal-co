@@ -115,7 +115,7 @@ function ownerOrderEmailText(order: Order): string {
     '',
     'Items:',
     ...order.items.map(
-      (item) => `${item.quantity} × ${item.name}, ${formatAud(item.price)} (${item.productId})`
+      (item) => `${item.name}, quantity ${item.quantity}, ${formatAud(item.price)} each (${item.productId})`
     ),
     '',
     'Customer:',

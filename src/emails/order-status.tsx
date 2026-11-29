@@ -57,7 +57,7 @@ export function OrderRefundedEmail({ order, baseUrl, supportEmail, refundAmount 
         rows={[
           ['Order number', order.orderNumber],
           order.placedOn ? ['Placed', order.placedOn] : null,
-          ['Refunded to', refundedTo],
+          order.paymentMethod ? ['Paid with', order.paymentMethod] : null,
         ]}
       />
       <Text style={{ marginTop: '24px' }}>If it has not arrived after 10 business days, reply to this email and we will check it for you.</Text>

@@ -1,4 +1,4 @@
-import { EmailButton, EmailFrame, Heading, Lines, Subheading, Text, addressLines, firstNameOf } from './email-frame'
+import { EmailButton, EmailFrame, Heading, HeroPiece, Lines, OrderProgress, Subheading, Text, addressLines, firstNameOf } from './email-frame'
 import { OrderFacts, OrderSummary, type EmailOrder } from './order-parts'
 
 interface OrderConfirmationEmailProps {
@@ -21,12 +21,14 @@ export function OrderConfirmationEmail({ order, baseUrl, supportEmail, requiresI
       baseUrl={baseUrl}
       supportEmail={supportEmail}
     >
+      <HeroPiece piece={order.items[0]} baseUrl={baseUrl} />
       <Heading>{firstName ? `Thank you, ${firstName}.` : 'Thank you.'}</Heading>
       <Text>
         {requiresInventoryReview
           ? 'Your payment has gone through. Before we pack anything, we are checking that every piece is still available. We will email you if anything needs attention.'
           : 'Your order is in and your payment has gone through. We are getting it ready to send.'}
       </Text>
+      <OrderProgress current="Ordered" />
 
       <Subheading>Your order</Subheading>
       <OrderSummary order={order} baseUrl={baseUrl} />
