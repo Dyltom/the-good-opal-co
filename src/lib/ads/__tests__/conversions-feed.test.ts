@@ -17,30 +17,29 @@ function order(overrides: Partial<ConversionOrder> = {}): ConversionOrder {
 }
 
 function rows(orders: ConversionOrder[]): string[] {
-  return buildConversionsCsv(orders, now).trimEnd().split('\r\n').slice(2)
+  return buildConversionsCsv(orders, now).trimEnd().split('\r\n').slice(1)
 }
 
 describe('Google Ads conversions feed', () => {
-  it('starts with the time zone parameter and the click conversion header', () => {
-    const [first, header] = buildConversionsCsv([], now).split('\r\n')
-    expect(first).toBe('Parameters:TimeZone=Australia/Sydney')
+  it('starts with the click conversion header that Google Data Manager maps', () => {
+    const [header] = buildConversionsCsv([], now).split('\r\n')
     expect(header).toBe(
       'Google Click ID,GBRAID,WBRAID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency'
     )
   })
 
-  it('reports a paid order at Sydney local time with its value in dollars', () => {
-    expect(rows([order()])).toEqual(['Cj0abc,,,Purchase (server),2026-11-20 14:04:05,245.50,AUD'])
+  it('reports a paid order at Sydney local time with its offset and value in dollars', () => {
+    expect(rows([order()])).toEqual(['Cj0abc,,,Purchase (server),2026-11-20 14:04:05+11:00,245.50,AUD'])
   })
 
   it('uses standard time outside daylight saving', () => {
-    expect(rows([order({ paidAt: '2026-09-15T23:30:00Z' })])[0]).toContain('2026-09-16 09:30:00')
+    expect(rows([order({ paidAt: '2026-09-15T23:30:00Z' })])[0]).toContain('2026-09-16 09:30:00+10:00')
   })
 
   it('puts gbraid and wbraid ids in their own columns', () => {
     expect(rows([order({ adClickId: 'gbraid:0AAA' }), order({ adClickId: 'wbraid:CkB' })])).toEqual([
-      ',0AAA,,Purchase (server),2026-11-20 14:04:05,245.50,AUD',
-      ',,CkB,Purchase (server),2026-11-20 14:04:05,245.50,AUD',
+      ',0AAA,,Purchase (server),2026-11-20 14:04:05+11:00,245.50,AUD',
+      ',,CkB,Purchase (server),2026-11-20 14:04:05+11:00,245.50,AUD',
     ])
   })
 

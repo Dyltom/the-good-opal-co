@@ -1,7 +1,7 @@
 import { parseAdClickId } from './click-id'
 
 export const SERVER_PURCHASE_CONVERSION_NAME = 'Purchase (server)'
-export const CONVERSION_TIME_ZONE = 'Australia/Sydney'
+const CONVERSION_TIME_ZONE = 'Australia/Sydney'
 export const CONVERSION_LOOKBACK_DAYS = 90
 export const CONVERTED_ORDER_STATUSES = ['processing', 'shipped', 'delivered'] as const
 
@@ -33,12 +33,14 @@ const sydneyTime = new Intl.DateTimeFormat('en-CA', {
   minute: '2-digit',
   second: '2-digit',
   hourCycle: 'h23',
+  timeZoneName: 'longOffset',
 })
 
 export function formatConversionTime(date: Date): string {
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     sydneyTime.formatToParts(date).find((entry) => entry.type === type)?.value ?? ''
-  return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}:${part('second')}`
+  const offset = part('timeZoneName').replace('GMT', '') || '+00:00'
+  return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}:${part('second')}${offset}`
 }
 
 function csvCell(value: string): string {
@@ -73,9 +75,8 @@ export function conversionRows(orders: readonly ConversionOrder[], now: Date): s
 }
 
 export function buildConversionsCsv(orders: readonly ConversionOrder[], now: Date): string {
-  const lines = [`Parameters:TimeZone=${CONVERSION_TIME_ZONE}`, HEADER, ...conversionRows(orders, now)]
-  return lines
-    .map((line) => (typeof line === 'string' ? line : line.map(csvCell).join(',')))
+  return [HEADER, ...conversionRows(orders, now)]
+    .map((line) => line.map(csvCell).join(','))
     .join('\r\n')
     .concat('\r\n')
 }
