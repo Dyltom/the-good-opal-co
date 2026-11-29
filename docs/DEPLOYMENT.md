@@ -77,7 +77,11 @@ NEXT_PUBLIC_GA_MEASUREMENT_ID
 NEXT_PUBLIC_CLARITY_PROJECT_ID
 RING_REFERENCE_AUDIT_ENABLED
 ANTHROPIC_API_KEY
+ADS_CONVERSIONS_USER
+ADS_CONVERSIONS_PASSWORD
 ```
+
+`ADS_CONVERSIONS_USER` and `ADS_CONVERSIONS_PASSWORD` protect `/api/ads/conversions`, the CSV of paid orders that came from a Google ad click. Google Ads fetches it daily as a scheduled upload into the "Purchase (server)" conversion action. With either unset the feed answers 401.
 
 With `ANTHROPIC_API_KEY` set, a photo uploaded without a description gets one written by Claude from the photo a few seconds after the upload; a typed description is never replaced, and a failed call leaves the filename or listing-name fallback. Without the key, only the fallback is used.
 

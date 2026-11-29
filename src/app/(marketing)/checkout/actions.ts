@@ -24,6 +24,8 @@ import {
 import { recordServerError } from '@/lib/insights/record'
 import { scrubErrorMessage } from '@/lib/scrub-error'
 import { requestVisitorKey } from '@/lib/insights/visitor'
+import { AD_CLICK_METADATA_KEY } from '@/lib/ads/click-id'
+import { requestAdClickId } from '@/lib/ads/request-click-id'
 import { getConfiguredStripeSecretKey } from '@/lib/stripe-config'
 import {
   approveUrl,
@@ -174,6 +176,7 @@ export async function createCheckoutSession(input: {
     const consented = Boolean(email) && marketingConsent === true && js === '1'
     const identifier = await getRequestIdentifier()
     const insightsVisitor = await requestVisitorKey()
+    const adClickId = await requestAdClickId()
     const allowed = await checkRateLimit({
       scope: 'checkout',
       identifier,
@@ -302,6 +305,7 @@ export async function createCheckoutSession(input: {
           [INVENTORY_RESERVATION_METADATA_KEY]: checkoutAttemptId,
           ...(voucher ? { [GIFT_VOUCHER_METADATA_KEY]: voucher.code } : {}),
           ...(insightsVisitor ? { [INSIGHTS_VISITOR_METADATA_KEY]: insightsVisitor } : {}),
+          ...(adClickId ? { [AD_CLICK_METADATA_KEY]: adClickId } : {}),
           ...(consented
             ? {
                 [MARKETING_CONSENT_METADATA_KEY]: 'yes',
@@ -379,6 +383,7 @@ export async function createPayPalCheckout(input: {
     const consented = Boolean(email) && marketingConsent === true && js === '1'
     const identifier = await getRequestIdentifier()
     const insightsVisitor = await requestVisitorKey()
+    const adClickId = await requestAdClickId()
     const allowed = await checkRateLimit({
       scope: 'checkout',
       identifier,
@@ -430,6 +435,7 @@ export async function createPayPalCheckout(input: {
           email,
           consentAt: consented ? new Date().toISOString() : undefined,
           visitor: insightsVisitor ?? undefined,
+          adClickId,
         },
       }),
       checkoutAttemptId

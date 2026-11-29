@@ -22,6 +22,13 @@ const storageRows = [
     purpose: 'Keeps product identifiers and quantities in your shopping cart.',
   },
   {
+    name: 'goc_ad_click',
+    location: 'Cookie',
+    duration: '90 days',
+    purpose:
+      'Set only when you arrive from one of our Google ads. Keeps the ad click id so an order can be reported to Google Ads as a sale from that ad. No other personal details are sent.',
+  },
+  {
     name: 'cookie-consent',
     location: 'Local storage',
     duration: 'Until cleared',

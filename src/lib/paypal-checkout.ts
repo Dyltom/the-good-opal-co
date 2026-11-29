@@ -219,6 +219,7 @@ async function fulfilCaptured(order: PayPalOrder): Promise<string> {
       currency: 'AUD',
       placedAt: order.create_time ?? paidAt,
       paidAt,
+      adClickId: context?.adClickId,
       notes: [
         context?.shippingLabel && shippingCents > 0
           ? `Ship by ${context.shippingLabel}`
