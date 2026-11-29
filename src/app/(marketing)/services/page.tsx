@@ -13,6 +13,7 @@ import {
   OpalCabochonIcon,
 } from '@/components/icons/OpalIcons'
 import { Button } from '@/components/ui/button'
+import { OpalLightShowcase } from '@/components/education/OpalLightShowcase'
 import { JewellerQuotes } from '@/components/sections/JewellerQuotes'
 import { ClosingBand } from '@/components/sections/ClosingBand'
 import { getPageContent, pageMetadata } from '@/lib/site-content'
@@ -187,6 +188,8 @@ export default async function ServicesPage() {
             })}
           </ol>
         </section>
+
+        <OpalLightShowcase />
 
         <div className="pt-14 md:pt-[clamp(48px,5.5vw,84px)]">
           <JewellerQuotes quotes={content.quotes} />
