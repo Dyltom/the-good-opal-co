@@ -131,9 +131,9 @@ export type {
   StudioBackdropId,
 } from './procedural-textures'
 
-const insideCameraPosition: CameraVector = [-0.65, 2.75, 5.05]
+const insideCameraPosition: CameraVector = [-0.24, 3.05, 3.92]
 const insideCameraUp: CameraVector = [0, 1, 0]
-const macroCameraPosition: CameraVector = [-0.52, 3.35, 1.55]
+const macroCameraPosition: CameraVector = [-0.56, 3.72, 1.88]
 const macroCameraUp: CameraVector = [0, 0, -1]
 
 function getSceneCameraPosition(view: RingView, width: number, height: number): CameraVector {
@@ -236,7 +236,7 @@ class ApprovedAssetErrorBoundary extends Component<
 }
 
 const metalColours: Record<RingConfig['metal'], string> = {
-  'sterling-silver': '#f4f2ec',
+  'sterling-silver': '#e8e7e4',
   '9ct-gold': '#d7b25f',
   '14k-gold': '#ddb658',
   '18k-gold': '#e4b743',
@@ -295,7 +295,7 @@ function CameraPreset({
       ? direction.multiplyScalar(distance).add(new Vector3(...target))
       : new Vector3(baseX, baseY, baseZ)
     const lookTarget: CameraVector =
-      view === 'inside' ? [0, -0.14, 0] : view === 'macro' ? [0, 0.95, 0] : target
+      view === 'inside' ? [0, -0.18, 0] : view === 'macro' ? [0, 0.72, 0] : target
     camera.up.set(...getSceneCameraUp(view))
     camera.position.copy(position)
     camera.lookAt(...lookTarget)
@@ -375,7 +375,7 @@ function MetalMaterial({
       bumpScale={finishPreset.bumpScale * (isSterlingSilver ? 1.08 : 0.92)}
       clearcoat={finishPreset.clearcoat}
       clearcoatRoughness={finishPreset.clearcoatRoughness}
-      envMapIntensity={isSterlingSilver ? 1.45 : 1.58}
+      envMapIntensity={isSterlingSilver ? 1.15 : 1.24}
       vertexColors={vertexColors}
     />
   )
@@ -469,7 +469,7 @@ function SolderGrainMaterial({
       }
       clearcoat={0.18}
       clearcoatRoughness={0.16}
-      envMapIntensity={faceted ? 1.55 : organic ? 1.52 : 1.58}
+      envMapIntensity={faceted ? 1.22 : organic ? 1.2 : 1.26}
     />
   )
 }
@@ -2148,9 +2148,9 @@ function InnerBandHallmark({
   if (!texture) return null
 
   const stampRadius = Math.max(0.4, innerRadius - 0.0025)
-  const stampHeight = Math.min(bandWidth * (hasCustom ? 0.72 : 0.62), hasCustom ? 0.12 : 0.1)
-  const arcStart = hasCustom ? -0.82 : -0.38
-  const arcLength = hasCustom ? 1.64 : 0.76
+  const stampHeight = Math.min(bandWidth * (hasCustom ? 0.82 : 0.62), hasCustom ? 0.145 : 0.1)
+  const arcStart = hasCustom ? -0.56 : -0.38
+  const arcLength = hasCustom ? 1.12 : 0.76
   const segments = hasCustom ? 48 : 24
 
   return (
@@ -2161,8 +2161,8 @@ function InnerBandHallmark({
       <meshStandardMaterial
         depthWrite={false}
         map={texture}
-        metalness={0.3}
-        opacity={hasCustom ? 0.88 : 0.78}
+        metalness={0.25}
+        opacity={hasCustom ? 0.94 : 0.78}
         roughness={0.72}
         side={BackSide}
         transparent
@@ -2884,7 +2884,7 @@ export function RingScene({
     view === 'inside'
       ? [0, -0.14, 0]
       : view === 'macro'
-        ? [0, 0.95, 0]
+        ? [0, 0.72, 0]
         : (approvedFraming?.target ?? framingTarget)
 
   return (
@@ -3011,76 +3011,89 @@ export function RingScene({
         />
       )}
 
-      <Environment resolution={lowPowerMode ? 256 : 512}>
-        {/* Primary overhead macro jewellery softbox */}
+      <Environment key={backdrop} resolution={lowPowerMode ? 128 : 256}>
+        {/* Continuous 360-degree luminous silk light-tent dome — eliminates black reflection voids on curved gold & silver */}
+        <mesh scale={26}>
+          <sphereGeometry args={[1, 32, 24]} />
+          <meshBasicMaterial color={studioPreset.envDomeColor} side={BackSide} />
+        </mesh>
+        {/* Wide luminous lower plinth bounce illuminating the underside & front curve of the shank */}
+        <Lightformer
+          form="circle"
+          intensity={studioPreset.isDark ? 1.05 : 1.55}
+          color={studioPreset.isDark ? '#c6d0da' : '#f4eee4'}
+          position={[0, -5.5, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={16}
+        />
+        {/* Primary overhead macro jewellery silk softbox */}
         <Lightformer
           form="rect"
-          intensity={4.2}
+          intensity={studioPreset.isDark ? 2.75 : 2.35}
           color="#fffdf8"
-          position={[-0.5, 4.8, 2.6]}
-          rotation={[Math.PI / 3.4, 0, 0]}
-          scale={[5.6, 2.2, 1]}
+          position={[-0.4, 5.2, 2.2]}
+          rotation={[Math.PI / 2.6, 0, 0]}
+          scale={[8.6, 4.8, 1]}
         />
-        {/* Crisp front specular strip for bright bezel-lip & shoulder catchlights */}
+        {/* Broad front camera-side fill diffuser so curved band front never crushes dark */}
         <Lightformer
           form="rect"
-          intensity={2.4}
-          color="#faf7f2"
-          position={[-1.2, 1.3, 4.9]}
-          scale={[7.2, 4.8, 1]}
+          intensity={studioPreset.isDark ? 1.8 : 1.5}
+          color="#faf6ef"
+          position={[-0.8, 0.8, 6.2]}
+          scale={[9.5, 6.0, 1]}
         />
-        {/* Overhead back-rim ribbon separating gold/silver edge from backdrop */}
+        {/* Crisp overhead back-rim catchlight separating metal edge from backdrop */}
         <Lightformer
           form="rect"
-          intensity={4.5}
+          intensity={studioPreset.isDark ? 3.2 : 2.75}
           color="#ffffff"
-          position={[0.4, 4.3, -4.1]}
-          rotation={[Math.PI / 6, 0, 0]}
-          scale={[6.0, 1.2, 1]}
+          position={[0.3, 4.6, -4.6]}
+          rotation={[Math.PI / 5, 0, 0]}
+          scale={[7.5, 1.6, 1]}
         />
-        {/* Cool studio sky fill (left) */}
+        {/* Cool studio sky wrap diffuser (left) */}
         <Lightformer
           form="rect"
-          intensity={3.1}
-          color="#e9f4f8"
-          position={[-4.5, 1.4, 2.0]}
-          rotation={[0, Math.PI / 2.2, 0]}
-          scale={[4.2, 1.8, 1]}
+          intensity={1.9}
+          color="#ebf4f8"
+          position={[-5.4, 1.2, 1.6]}
+          rotation={[0, Math.PI / 2.1, 0]}
+          scale={[6.5, 3.6, 1]}
         />
-        {/* Warm champagne bounce card (right) */}
+        {/* Warm champagne bounce diffuser (right) */}
         <Lightformer
           form="rect"
-          intensity={2.8}
-          color="#ffecd0"
-          position={[4.4, 0.5, 1.9]}
-          rotation={[0, -Math.PI / 2.2, 0]}
-          scale={[3.8, 1.6, 1]}
+          intensity={1.8}
+          color="#ffefd4"
+          position={[5.4, 0.8, 1.6]}
+          rotation={[0, -Math.PI / 2.1, 0]}
+          scale={[6.5, 3.6, 1]}
         />
-        {/* Subtle dark vertical contrast flags to carve lifelike metallic reflections */}
+        {/* Sculptural negative-fill studio flags (gobos) for crisp silver & gold edge definition */}
         <Lightformer
           form="rect"
-          intensity={0.34}
-          color="#2c2e34"
-          position={[-3.7, -0.7, 3.6]}
+          intensity={0.32}
+          color={studioPreset.isDark ? '#24272d' : '#34322e'}
+          position={[-4.2, 1.6, 4.2]}
           rotation={[0, Math.PI / 4, 0]}
-          scale={[1.2, 3.2, 1]}
+          scale={[1.05, 4.4, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.34}
-          color="#2c2e34"
-          position={[3.7, 2.3, 3.4]}
+          intensity={0.32}
+          color={studioPreset.isDark ? '#24272d' : '#34322e'}
+          position={[4.2, 2.2, 3.8]}
           rotation={[0, -Math.PI / 4, 0]}
-          scale={[1.2, 3.0, 1]}
+          scale={[1.0, 4.2, 1]}
         />
-        {/* Soft lower plinth bounce illuminating the underside of the shank */}
         <Lightformer
-          form="ring"
-          intensity={studioPreset.isDark ? 1.2 : 2.0}
-          color={studioPreset.isDark ? '#e1e9f0' : '#fffaf0'}
-          position={[0, -3.2, 2.0]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={3.2}
+          form="rect"
+          intensity={0.3}
+          color={studioPreset.isDark ? '#24272d' : '#3a3834'}
+          position={[0, 3.6, 5.6]}
+          rotation={[Math.PI / 10, 0, 0]}
+          scale={[5.0, 0.55, 1]}
         />
       </Environment>
 

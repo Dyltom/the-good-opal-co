@@ -336,7 +336,10 @@ export function RingPreview({
             type="button"
             onClick={() => setPreviewSource('concept')}
             aria-pressed={previewSource === 'concept'}
-            className="min-h-9 whitespace-nowrap rounded-full px-2 text-[11px] font-medium text-bg/75 transition-colors hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plinth aria-pressed:bg-bg aria-pressed:text-ink sm:min-h-11 sm:px-3 sm:text-xs"
+            className={cn(
+              'min-h-9 whitespace-nowrap rounded-full px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plinth sm:min-h-11 sm:px-3 sm:text-xs',
+              previewSource === 'concept' ? 'bg-bg text-ink' : 'text-bg/75 hover:text-bg'
+            )}
           >
             3D concept
           </button>
@@ -345,7 +348,10 @@ export function RingPreview({
             onClick={() => setPreviewSource('reference')}
             aria-label="Sold ring reference"
             aria-pressed={previewSource === 'reference'}
-            className="min-h-9 whitespace-nowrap rounded-full px-2 text-[11px] font-medium text-bg/75 transition-colors hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plinth aria-pressed:bg-bg aria-pressed:text-ink sm:min-h-11 sm:px-3 sm:text-xs"
+            className={cn(
+              'min-h-9 whitespace-nowrap rounded-full px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plinth sm:min-h-11 sm:px-3 sm:text-xs',
+              previewSource === 'reference' ? 'bg-bg text-ink' : 'text-bg/75 hover:text-bg'
+            )}
           >
             Sold ring
           </button>
@@ -358,23 +364,29 @@ export function RingPreview({
               aria-label="Ring preview angle"
               className="pointer-events-auto flex max-w-[218px] overflow-x-auto rounded-full border border-bg/20 bg-ink/95 p-0.5 shadow-sm backdrop-blur sm:max-w-none sm:p-1"
             >
-              {views.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setView(option.id)}
-                  aria-label={option.accessibleLabel}
-                  aria-pressed={activeView === option.id}
-                  className="min-h-9 shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-medium text-bg/75 transition-colors hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plinth aria-pressed:bg-bg aria-pressed:text-ink sm:min-h-11 sm:min-w-11 sm:px-3 sm:text-xs"
-                >
-                  {option.label}
-                </button>
-              ))}
+              {views.map((option) => {
+                const isActiveView = activeView === option.id
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setView(option.id)}
+                    aria-label={option.accessibleLabel}
+                    aria-pressed={isActiveView}
+                    className={cn(
+                      'min-h-9 shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plinth sm:min-h-11 sm:min-w-11 sm:px-3 sm:text-xs',
+                      isActiveView ? 'bg-bg text-ink' : 'text-bg/75 hover:text-bg'
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
             </div>
           )}
           <span
             className={cn(
-              'rounded-full bg-bg/92 px-3 py-1 text-[11px] font-medium text-ink shadow-sm',
+              'rounded-full border border-ink/10 bg-bg/95 px-3 py-1 text-[11px] font-medium text-ink shadow-sm',
               previewSource === 'concept' && webGlAvailable !== false && 'hidden sm:inline-flex'
             )}
           >
@@ -512,7 +524,10 @@ export function RingPreview({
                     >
                       <span
                         aria-hidden="true"
-                        className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/25"
+                        className={cn(
+                          'h-2.5 w-2.5 shrink-0 rounded-full ring-1',
+                          active ? 'ring-ink/40' : 'ring-bg/60'
+                        )}
                         style={{ backgroundColor: preset.canvasBackground }}
                       />
                       <span className="hidden sm:inline">{backdropShortLabels[preset.id]}</span>
