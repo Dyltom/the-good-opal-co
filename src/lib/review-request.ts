@@ -1,11 +1,13 @@
 import type { ReactElement } from 'react'
 import { Resend } from 'resend'
+import { firstNameOf } from '@/emails/email-frame'
 import { ReviewRequestEmail } from '@/emails/review-request'
 import {
   createCampaignUnsubscribeToken,
   unsubscribeLinks,
 } from '@/lib/newsletter/campaign-unsubscribe-token'
 import { optedOut } from '@/lib/newsletter/opted-out'
+import { withEmailDetails } from '@/lib/email-images'
 import { getPayload } from '@/lib/payload'
 import type { Order } from '@/types/payload-types'
 
@@ -15,10 +17,6 @@ export interface ReviewRequestSummary {
   sent: number
   skipped: { unsubscribed: number }
   failed: number
-}
-
-function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? ''
 }
 
 export async function sendReviewRequests(now = new Date()): Promise<ReviewRequestSummary> {
@@ -72,9 +70,9 @@ export async function sendReviewRequests(now = new Date()): Promise<ReviewReques
           subject: 'How did your opal arrive?',
           headers: unsubscribeHeaders,
           react: ReviewRequestEmail({
-            firstName: firstName(order.customer.name),
+            firstName: firstNameOf(order.customer.name),
             orderNumber: order.orderNumber,
-            pieces: order.items.map(({ name, slug }) => ({ name, slug })),
+            pieces: await withEmailDetails(payload, order.items.map(({ name, slug, image }) => ({ name, slug, image }))),
             baseUrl,
             supportEmail,
             unsubscribeUrl,

@@ -26,14 +26,14 @@ describe('CustomQuoteEmail', () => {
     expect(html).toContain('Valid until <strong>31 July 2026</strong>')
     expect(html.match(new RegExp(`href="${quoteUrl}"`, 'g'))).toHaveLength(2)
     expect(html).toContain('aria-label="Review custom quote QUOTE-ABC123-R2"')
-    expect(html).toContain('Opening the quote does not accept it or take payment')
+    expect(html).toContain('nothing is accepted or charged until you choose to go ahead')
     expect(html).toContain('href="mailto:hello@goodopalco.com"')
   })
 
   it('escapes customer-controlled values and explains a zero-deposit quote', () => {
     const html = renderToStaticMarkup(
       <CustomQuoteEmail
-        customerName={'<img src=x onerror="alert(1)">'}
+        customerName={'<img/src=x/onerror="alert(1)">'}
         depositAmountCents={0}
         quoteNumber={'QUOTE-<script>'}
         quoteUrl={quoteUrl}
@@ -44,9 +44,9 @@ describe('CustomQuoteEmail', () => {
       />
     )
 
-    expect(html).not.toContain('<img src=x')
+    expect(html).not.toContain('<img/src=x')
     expect(html).not.toContain('<script>')
-    expect(html).toContain('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;')
+    expect(html).toContain('&lt;img/src=x/onerror=&quot;alert(1)&quot;&gt;')
     expect(html).toContain('QUOTE-&lt;script&gt;')
     expect(html).toContain('No deposit required')
   })

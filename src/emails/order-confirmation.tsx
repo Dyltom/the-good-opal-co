@@ -1,155 +1,49 @@
-import { formatCurrency } from '@/lib/utils'
-import { EmailButton, EmailFrame, emailColors, emailText } from './email-frame'
-
-interface OrderItem {
-  name: string
-  price: number
-  quantity: number
-  image?: string
-}
+import { EmailButton, EmailFrame, Heading, HeroPiece, Lines, OrderProgress, Subheading, Text, addressLines, firstNameOf } from './email-frame'
+import { OrderFacts, OrderSummary, type EmailOrder } from './order-parts'
 
 interface OrderConfirmationEmailProps {
-  orderNumber: string
-  customerName: string
-  items: OrderItem[]
-  subtotal: number
-  shipping: number
-  giftVoucher?: { code: string; amount: number } | undefined
-  discount?: number | undefined
-  total: number
-  shippingAddress: {
-    line1: string
-    line2?: string
-    city: string
-    state?: string
-    postalCode?: string
-    country: string
-  }
+  order: EmailOrder
   baseUrl: string
   supportEmail: string
   requiresInventoryReview?: boolean
 }
 
-const cell = { borderBottom: `1px solid ${emailColors.rule}`, padding: '16px 0', verticalAlign: 'top' } as const
-const totalRow = { color: emailColors.muted, fontSize: '15px', padding: '6px 0' } as const
-
-export function OrderConfirmationEmail({
-  orderNumber,
-  customerName,
-  items,
-  subtotal,
-  shipping,
-  giftVoucher,
-  discount,
-  total,
-  shippingAddress,
-  baseUrl,
-  supportEmail,
-  requiresInventoryReview = false,
-}: OrderConfirmationEmailProps) {
-  const firstName = customerName.trim().split(/\s+/)[0] || 'there'
-  const cityLine = [shippingAddress.city, shippingAddress.state, shippingAddress.postalCode].filter(Boolean).join(' ')
-  const countryName = /^[A-Za-z]{2}$/.test(shippingAddress.country)
-    ? (new Intl.DisplayNames(['en-AU'], { type: 'region' }).of(shippingAddress.country.toUpperCase()) ?? shippingAddress.country)
-    : shippingAddress.country
+export function OrderConfirmationEmail({ order, baseUrl, supportEmail, requiresInventoryReview = false }: OrderConfirmationEmailProps) {
+  const firstName = firstNameOf(order.customer.name)
 
   return (
-    <EmailFrame preview={`Order ${orderNumber} is confirmed.`} baseUrl={baseUrl} supportEmail={supportEmail}>
-      <p style={emailText.eyebrow}>{requiresInventoryReview ? 'Payment received' : 'Order confirmed'}</p>
-      <h1 style={emailText.heading}>Thank you, {firstName}.</h1>
-      <p style={emailText.body}>
+    <EmailFrame
+      preview={
+        requiresInventoryReview
+          ? `Payment received for ${order.orderNumber}. We are checking your piece before it ships.`
+          : `Order ${order.orderNumber} is confirmed. We will email tracking when it ships.`
+      }
+      baseUrl={baseUrl}
+      supportEmail={supportEmail}
+    >
+      <HeroPiece piece={order.items[0]} baseUrl={baseUrl} />
+      <Heading>{firstName ? `Thank you, ${firstName}` : 'Thank you'}</Heading>
+      <Text>
         {requiresInventoryReview
-          ? 'Your payment has gone through. Before we dispatch, we are checking that every piece in your order is still available.'
-          : 'Your order is in and your payment has gone through. Here is what you bought.'}
-      </p>
+          ? 'Your payment has gone through. Before we pack anything, we are checking that every piece is still available. We will email you if anything needs attention.'
+          : 'Your order is in and your payment has gone through. We are getting it ready to send.'}
+      </Text>
+      <OrderProgress current="Ordered" />
 
-      <table width="100%" cellPadding="0" cellSpacing="0" role="presentation" style={{ backgroundColor: emailColors.well, margin: '24px 0 28px' }}>
-        <tbody>
-          <tr>
-            <td style={{ padding: '16px 20px' }}>
-              <p style={{ ...emailText.eyebrow, margin: '0 0 4px' }}>Order number</p>
-              <p style={{ fontSize: '17px', fontWeight: 700, margin: 0, overflowWrap: 'anywhere' }}>{orderNumber}</p>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <Subheading>Your order</Subheading>
+      <OrderSummary order={order} baseUrl={baseUrl} />
 
-      <table width="100%" cellPadding="0" cellSpacing="0" role="presentation" style={{ borderTop: `1px solid ${emailColors.rule}` }}>
-        <tbody>
-          {items.map((item, index) => (
-            <tr key={`${item.name}-${index}`}>
-              <td width="76" style={cell}>
-                {item.image ? (
-                  <img src={item.image} alt="" width="64" height="64" style={{ display: 'block', height: '64px', objectFit: 'cover', width: '64px' }} />
-                ) : null}
-              </td>
-              <td style={{ ...cell, paddingRight: '12px' }}>
-                <p style={{ fontSize: '16px', lineHeight: 1.4, margin: 0 }}>{item.name}</p>
-                {item.quantity > 1 ? <p style={{ ...emailText.small, margin: '4px 0 0' }}>Quantity {item.quantity}</p> : null}
-              </td>
-              <td align="right" style={{ ...cell, fontSize: '16px', whiteSpace: 'nowrap' }}>
-                {formatCurrency(item.price * item.quantity, 'AUD')}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Subheading>Order details</Subheading>
+      <OrderFacts order={order} />
 
-      <table width="100%" cellPadding="0" cellSpacing="0" role="presentation" style={{ margin: '12px 0 32px' }}>
-        <tbody>
-          <tr>
-            <td style={totalRow}>Subtotal</td>
-            <td align="right" style={totalRow}>{formatCurrency(subtotal, 'AUD')}</td>
-          </tr>
-          <tr>
-            <td style={totalRow}>Shipping</td>
-            <td align="right" style={totalRow}>{shipping === 0 ? 'Free' : formatCurrency(shipping, 'AUD')}</td>
-          </tr>
-          {giftVoucher ? (
-            <tr>
-              <td style={totalRow}>Gift voucher {giftVoucher.code}</td>
-              <td align="right" style={totalRow}>-{formatCurrency(giftVoucher.amount, 'AUD')}</td>
-            </tr>
-          ) : null}
-          {discount ? (
-            <tr>
-              <td style={totalRow}>Welcome code</td>
-              <td align="right" style={totalRow}>-{formatCurrency(discount, 'AUD')}</td>
-            </tr>
-          ) : null}
-          <tr>
-            <td style={{ borderTop: `1px solid ${emailColors.ink}`, fontSize: '18px', padding: '12px 0 0' }}>Total</td>
-            <td align="right" style={{ borderTop: `1px solid ${emailColors.ink}`, fontSize: '18px', padding: '12px 0 0' }}>
-              {formatCurrency(total, 'AUD')} AUD
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <Subheading>Sending to</Subheading>
+      <Lines lines={[order.customer.name, ...addressLines(order.shippingAddress)]} />
 
-      <h2 style={emailText.subheading}>Sending to</h2>
-      <p style={{ ...emailText.body, margin: '0 0 32px' }}>
-        {customerName}
-        <br />
-        {shippingAddress.line1}
-        {shippingAddress.line2 ? (
-          <>
-            <br />
-            {shippingAddress.line2}
-          </>
-        ) : null}
-        <br />
-        {cityLine}
-        <br />
-        {countryName}
-      </p>
-
-      <h2 style={emailText.subheading}>What happens next</h2>
-      <p style={emailText.body}>
-        {requiresInventoryReview
-          ? 'We check that your piece is still available, then pack it. If anything needs attention, we will email you before it goes. '
-          : 'We pack your piece for dispatch. '}
-        When it ships, you will get an email with the tracking number.
-      </p>
+      <Subheading>What happens next</Subheading>
+      <Text>
+        We pack each piece by hand and send it with tracking. When it leaves us, you will get an email with the tracking
+        number.
+      </Text>
       {baseUrl ? <EmailButton href={`${baseUrl}/order-tracking`}>Track your order</EmailButton> : null}
     </EmailFrame>
   )

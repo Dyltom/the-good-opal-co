@@ -543,6 +543,8 @@ export interface Order {
   inventoryAlertError?: string | null
   shipmentEmailSentAt?: string | null
   shipmentEmailError?: string | null
+  cancellationEmailSentAt?: string | null
+  refundEmailSentAt?: string | null
   trackingNumber?: string | null
   shippingCarrier?: ('australia-post' | 'startrack' | 'dhl' | 'fedex' | 'other') | null
   notes?: string | null
@@ -1436,6 +1438,8 @@ export interface OrdersSelect<T extends boolean = true> {
   inventoryAlertError?: T
   shipmentEmailSentAt?: T
   shipmentEmailError?: T
+  cancellationEmailSentAt?: T
+  refundEmailSentAt?: T
   trackingNumber?: T
   shippingCarrier?: T
   notes?: T

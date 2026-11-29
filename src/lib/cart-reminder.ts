@@ -9,6 +9,7 @@ import {
   unsubscribeLinks,
 } from '@/lib/newsletter/campaign-unsubscribe-token'
 import { optedOut } from '@/lib/newsletter/opted-out'
+import { withEmailDetails } from '@/lib/email-images'
 import { getPayload } from '@/lib/payload'
 import { checkRateLimit } from '@/lib/rate-limit'
 
@@ -108,7 +109,7 @@ export async function sendCartReminder(
       subject: 'Still thinking it over? Your bag at The Good Opal Co',
       headers: unsubscribeHeaders,
       react: SavedBagEmail({
-        lines: available,
+        lines: await withEmailDetails(payload, available),
         baseUrl,
         supportEmail: process.env['CONTACT_EMAIL'] ?? '',
         unsubscribeUrl,

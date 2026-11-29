@@ -97,7 +97,7 @@ describe('Stripe webhook owner order email', () => {
     for (const detail of [
       'OPAL-TEST-1',
       'Total paid: $465.00 AUD (shipping $15.00)',
-      '1 × Black Opal Ring, $450.00',
+      'Black Opal Ring, quantity 1, $450.00 each',
       'Jo Buyer',
       '+61400000000',
       '1 Opal St',

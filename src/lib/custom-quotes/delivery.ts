@@ -8,6 +8,7 @@ import {
   type QuoteEvidenceSnapshot,
 } from '../custom-quote-evidence'
 import { createQuoteLinkToken } from './quote-link-token'
+import { quoteOpalPhoto } from './quote-photo'
 
 interface DeliverableCustomQuote extends QuoteEvidenceSnapshot {
   id: number
@@ -46,6 +47,7 @@ export async function deliverCustomQuote(
         baseUrl: APP_URL,
         customerName: enquiry.name,
         depositAmountCents: quote.depositAmountCents,
+        photo: await quoteOpalPhoto(payload, enquiry),
         quoteNumber: quote.quoteNumber,
         quoteUrl,
         revision: quote.revision,

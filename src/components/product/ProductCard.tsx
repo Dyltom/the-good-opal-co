@@ -8,7 +8,7 @@ import { Eye } from 'lucide-react'
 import { formatCurrency, savePercent } from '@/lib/utils'
 import { productImageTransitionName } from '@/lib/view-transitions'
 import { AddToCartButton } from '@/components/cart/AddToCartButton'
-import { storeLabel } from '@/app/(marketing)/store/store-query'
+import { pieceMetaLine } from '@/app/(marketing)/store/store-query'
 
 const ProductQuickViewModal = dynamic(() =>
   import('./ProductQuickViewModal').then((mod) => mod.ProductQuickViewModal)
@@ -39,14 +39,6 @@ interface ProductCardProps {
   priority?: boolean
 }
 
-function metaLine(product: ProductCardProduct): string[] {
-  return [
-    product.stoneType && storeLabel(product.stoneType),
-    product.stoneOrigin && storeLabel(product.stoneOrigin).split(',')[0],
-    product.carats ? `${product.carats} ct` : undefined,
-  ].filter((value): value is string => Boolean(value))
-}
-
 const overlayButton =
   'rounded-sm border border-rule-2 bg-bg text-ink transition-colors hover:border-ink'
 
@@ -54,7 +46,7 @@ export function ProductCard({ product, index = 0, priority = false }: ProductCar
   const [showQuickView, setShowQuickView] = useState(false)
   const isAvailable = product.stock > 0
   const productHref = `/store/${product.slug}`
-  const meta = metaLine(product)
+  const meta = pieceMetaLine(product)
   const discount = savePercent(product.price, product.compareAtPrice)
   const cartProduct = {
     id: product.id,

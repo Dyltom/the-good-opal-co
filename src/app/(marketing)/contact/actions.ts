@@ -1,5 +1,6 @@
 'use server'
 
+import type { ReactElement } from 'react'
 import { Resend } from 'resend'
 import { z } from 'zod'
 import { inquiryLabels } from './contact-intent'
@@ -12,6 +13,8 @@ import {
   ringConfigToSearchParams,
 } from '@/components/custom-builder/config'
 import type { RingConfig } from '@/components/custom-builder/config'
+import { ContactAcknowledgementEmail } from '@/emails/contact-acknowledgement'
+import { OwnerNoticeEmail } from '@/emails/owner-notice'
 import { contactCustomerMutation } from '@/lib/contact-customer'
 import { newEnquiryReference } from '@/lib/enquiry-reference'
 import { recordServerError } from '@/lib/insights/record'
@@ -21,20 +24,6 @@ import type { Enquiry } from '@/types/payload-types'
 export type ContactActionResult =
   | { success: true; reference: string; confirmationDelayed?: boolean }
   | { success: false; error: string }
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
-}
-
-function optionalDetail(label: string, value?: string): string {
-  if (!value) return ''
-  return `<p style="margin: 0 0 10px 0;"><strong>${label}:</strong> ${escapeHtml(value)}</p>`
-}
 
 function parseDesignConfiguration(value?: string): RingConfig | undefined {
   if (!value) return undefined
@@ -84,9 +73,6 @@ export async function sendContactEmail(data: unknown): Promise<ContactActionResu
         error: 'The custom design details are invalid. Please reopen the builder and try again.',
       }
     }
-    const safeName = escapeHtml(validated.name)
-    const safeEmail = escapeHtml(validated.email)
-    const safeMessage = escapeHtml(validated.message)
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '')
     const reference = newEnquiryReference()
     const payload = await getPayload()
@@ -147,7 +133,6 @@ export async function sendContactEmail(data: unknown): Promise<ContactActionResu
     let customerEmailSentAt: string | undefined
     const deliveryErrors: string[] = []
 
-    // Send email to support team
     let supportError: { message: string } | null = null
     try {
       const result = await new Resend(process.env.RESEND_API_KEY).emails.send({
@@ -155,37 +140,28 @@ export async function sendContactEmail(data: unknown): Promise<ContactActionResu
         to: process.env.CONTACT_EMAIL || 'thegoodopalco@gmail.com',
         replyTo: validated.email,
         subject: `[${reference}] ${inquiryLabel}`,
-        html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #1a1a1a; border-bottom: 2px solid #e5e5e5; padding-bottom: 10px;">
-            New Contact Form Submission
-          </h2>
-
-          <div style="background-color: #f7f7f7; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 0 0 10px 0;"><strong>Name:</strong> ${safeName}</p>
-            <p style="margin: 0 0 10px 0;"><strong>Email:</strong> ${safeEmail}</p>
-            <p style="margin: 0 0 10px 0;"><strong>Topic:</strong> ${inquiryLabel}</p>
-            <p style="margin: 0 0 10px 0;"><strong>Reference:</strong> ${reference}</p>
-            ${optionalDetail('Phone', validated.phone)}
-            ${optionalDetail('Order number', validated.orderNumber)}
-            ${optionalDetail('Product or piece', validated.product)}
-            ${optionalDetail('Budget', validated.budget)}
-            ${optionalDetail('Timeline', validated.timeline)}
-            ${optionalDetail('Ring design', designConfiguration ? describeRingConfig(designConfiguration) : undefined)}
-            ${optionalDetail('Open the design', designConfiguration ? `${baseUrl}/services/design?${ringConfigToSearchParams(designConfiguration)}` : undefined)}
-          </div>
-
-          <div style="background-color: #ffffff; border: 1px solid #e5e5e5; padding: 20px; border-radius: 8px;">
-            <h3 style="color: #1a1a1a; margin-top: 0;">Message:</h3>
-            <p style="color: #666; line-height: 1.6; white-space: pre-wrap;">${safeMessage}</p>
-          </div>
-
-          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e5e5; font-size: 12px; color: #888;">
-            <p>This email was sent from the website contact form.</p>
-            <p>Submitted on: ${new Date().toLocaleString('en-AU', { timeZone: 'Australia/Sydney' })}</p>
-          </div>
-        </div>
-      `,
+        react: OwnerNoticeEmail({
+          preview: `${validated.name}: ${validated.message.slice(0, 120)}`,
+          heading: `New enquiry, ${validated.name}`,
+          paragraphs: ['A new enquiry came in through the website. Reply to this email to answer them directly.'],
+          facts: [
+            ['Name', validated.name],
+            ['Email', validated.email],
+            validated.phone ? ['Phone', validated.phone] : null,
+            ['Topic', inquiryLabel],
+            ['Reference', reference],
+            validated.orderNumber ? ['Order number', validated.orderNumber] : null,
+            validated.product ? ['Product or piece', validated.product] : null,
+            validated.budget ? ['Budget', validated.budget] : null,
+            validated.timeline ? ['Timeline', validated.timeline] : null,
+            designConfiguration ? ['Ring design', describeRingConfig(designConfiguration)] : null,
+          ],
+          message: validated.message,
+          action: designConfiguration
+            ? { href: `${baseUrl}/services/design?${ringConfigToSearchParams(designConfiguration)}`, label: 'Open the design' }
+            : { href: `${baseUrl}/admin/collections/enquiries/${enquiry.id}`, label: 'Open the enquiry' },
+          baseUrl,
+        }) as ReactElement,
       })
       supportError = result.error
     } catch (emailError) {
@@ -199,67 +175,20 @@ export async function sendContactEmail(data: unknown): Promise<ContactActionResu
       ownerEmailSentAt = new Date().toISOString()
     }
 
-    // Send confirmation email to customer
     let customerError: { message: string } | null = null
     try {
       const result = await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: process.env['EMAIL_FROM'] ?? 'The Good Opal Co <onboarding@resend.dev>',
         to: validated.email,
         subject: `${reference}: We received your enquiry`,
-        html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <div style="text-align: center; padding: 30px 0;">
-            <h1 style="color: #1a1a1a; font-size: 28px; margin: 0;">The Good Opal Co</h1>
-            <p style="color: #666; margin: 10px 0 0 0;">Australian Opal Specialists</p>
-          </div>
-
-          <div style="background-color: #f7f7f7; padding: 30px; border-radius: 8px;">
-            <h2 style="color: #1a1a1a; margin-top: 0;">Thank You for Contacting Us</h2>
-            <p style="color: #666; line-height: 1.6;"><strong>Your reference:</strong> ${reference}</p>
-
-            <p style="color: #666; line-height: 1.6;">
-              Dear ${safeName},
-            </p>
-
-            <p style="color: #666; line-height: 1.6;">
-              We&apos;ve received your enquiry. We&apos;ll review the details and reply by email.
-            </p>
-
-            <div style="background-color: #ffffff; border: 1px solid #e5e5e5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <h3 style="color: #1a1a1a; margin-top: 0; font-size: 16px;">Your Message Details:</h3>
-              <p style="color: #666; margin: 0 0 5px 0;"><strong>Topic:</strong> ${inquiryLabel}</p>
-              <p style="color: #666; margin: 0;"><strong>Message:</strong></p>
-              <p style="color: #666; margin: 10px 0 0 0; padding-left: 20px; border-left: 3px solid #e5e5e5;">
-                ${safeMessage}
-              </p>
-            </div>
-
-            <p style="color: #666; line-height: 1.6;">
-              In the meantime, you might find these helpful:
-            </p>
-
-            <ul style="color: #666; line-height: 1.8;">
-              <li><a href="${baseUrl}/faq" style="color: #0066cc;">Frequently Asked Questions</a></li>
-              <li><a href="${baseUrl}/shipping" style="color: #0066cc;">Shipping Information</a></li>
-              <li><a href="${baseUrl}/returns" style="color: #0066cc;">Returns & Refunds</a></li>
-            </ul>
-
-            <p style="color: #666; line-height: 1.6;">
-              Best regards,<br>
-              The Good Opal Co Team
-            </p>
-          </div>
-
-          <div style="text-align: center; padding: 30px 0; font-size: 12px; color: #888;">
-            <p style="margin: 0 0 10px 0;">
-              © ${new Date().getFullYear()} The Good Opal Co. All rights reserved.
-            </p>
-            <p style="margin: 0;">
-              Australia
-            </p>
-          </div>
-        </div>
-      `,
+        react: ContactAcknowledgementEmail({
+          name: validated.name,
+          reference,
+          topic: inquiryLabel,
+          message: validated.message,
+          baseUrl,
+          supportEmail: process.env.CONTACT_EMAIL || 'thegoodopalco@gmail.com',
+        }) as ReactElement,
       })
       customerError = result.error
     } catch (emailError) {

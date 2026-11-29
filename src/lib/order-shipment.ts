@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react'
+import type { Payload } from 'payload'
 import { Resend } from 'resend'
 import { ShippingNotificationEmail } from '@/emails/shipping-notification'
+import { withEmailDetails } from '@/lib/email-images'
 import type { Order } from '@/types/payload-types'
 
 const carrierLabels: Record<NonNullable<Order['shippingCarrier']>, string> = {
@@ -11,11 +13,16 @@ const carrierLabels: Record<NonNullable<Order['shippingCarrier']>, string> = {
   other: 'Shipping carrier',
 }
 
+const carrierTrackingPages: Partial<Record<NonNullable<Order['shippingCarrier']>, (trackingNumber: string) => string>> = {
+  'australia-post': (n) => `https://auspost.com.au/mypost/track/details/${n}`,
+  startrack: (n) => `https://startrack.com.au/track/details/${n}`,
+  dhl: (n) => `https://www.dhl.com/au-en/home/tracking.html?tracking-id=${n}&submit=1`,
+  fedex: (n) => `https://www.fedex.com/fedextrack/?trknbr=${n}`,
+}
+
 export function carrierTrackingUrl(carrier: Order['shippingCarrier'], trackingNumber: string, baseUrl: string): string {
-  if (carrier === 'australia-post') {
-    return `https://auspost.com.au/mypost/track/details/${encodeURIComponent(trackingNumber)}`
-  }
-  return `${baseUrl}/order-tracking`
+  const page = carrier ? carrierTrackingPages[carrier] : undefined
+  return page ? page(encodeURIComponent(trackingNumber)) : `${baseUrl}/order-tracking`
 }
 
 interface ResendSender {
@@ -58,6 +65,7 @@ export function shouldSendShipmentNotification(order: Order): boolean {
 
 export async function sendShipmentNotification(
   order: Order,
+  payload: Pick<Payload, 'find'>,
   sender: ResendSender = new Resend(process.env['RESEND_API_KEY'] ?? '')
 ): Promise<void> {
   const trackingNumber = order.trackingNumber?.trim()
@@ -66,6 +74,10 @@ export async function sendShipmentNotification(
   const supportEmail = process.env['CONTACT_EMAIL'] ?? ''
   const baseUrl = (process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')
   const carrier = order.shippingCarrier ? carrierLabels[order.shippingCarrier] : 'Shipping carrier'
+  const pieces = await withEmailDetails(
+    payload,
+    order.items.map((item) => ({ name: item.name, slug: item.slug, image: item.image, quantity: item.quantity }))
+  )
   const { error } = await sender.emails.send(
     {
       from: process.env['EMAIL_FROM'] ?? '',
@@ -76,6 +88,7 @@ export async function sendShipmentNotification(
         carrier,
         customerName: order.customer.name,
         orderNumber: order.orderNumber,
+        pieces,
         supportEmail,
         trackingNumber,
         trackingUrl: carrierTrackingUrl(order.shippingCarrier, trackingNumber, baseUrl),
