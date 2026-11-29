@@ -67,6 +67,7 @@ export type ServerErrorKind =
   | 'stripe_webhook'
   | 'admin'
   | 'claude'
+  | 'email'
 
 function topStackFrames(error: unknown): string | undefined {
   if (!(error instanceof Error) || !error.stack) return undefined

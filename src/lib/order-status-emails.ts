@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import type { PayloadRequest } from 'payload'
 import { Resend } from 'resend'
 import { OrderCancelledEmail, OrderRefundedEmail } from '@/emails/order-status'
+import { recordServerError } from '@/lib/insights/record'
 import { appBaseUrl, toEmailOrderWithCardImages } from '@/lib/orders/order-email'
 import type { Order } from '@/types/payload-types'
 
@@ -74,5 +75,6 @@ export async function sendOrderStatusEmail(
     })
   } catch (error) {
     console.error(`Order ${status} email failed for ${order.orderNumber}:`, error)
+    await recordServerError({ kind: 'email', path: '/admin/collections/orders', error, reference: `${order.orderNumber} ${status} email` })
   }
 }
