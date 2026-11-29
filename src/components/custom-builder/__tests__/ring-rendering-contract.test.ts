@@ -66,9 +66,12 @@ describe('photoreal ring rendering contract', () => {
     expect(sceneSource).toContain('envMapIntensity={isSterlingSilver ? 1.45 : 1.58}')
     expect(sceneSource).toContain('gl.toneMapping = ACESFilmicToneMapping')
     expect(sceneSource).toContain('shadows={{ type: PCFShadowMap }}')
-    expect(sceneSource).toContain('<Environment resolution={512}>')
+    expect(sceneSource).toContain('<Environment resolution={lowPowerMode ? 256 : 512}>')
     expect(sceneSource).toContain('<StudioGroundShadow')
+    expect(sceneSource).toContain('createStudioSoftShadowTexture')
+    expect(sceneSource).toContain("loader.setCrossOrigin('anonymous')")
     expect(sceneSource).not.toContain('<ContactShadows')
+    expect(sceneSource).not.toContain('<shadowMaterial')
   })
 
   test('applies customer crop placement to the photographed opal texture', () => {

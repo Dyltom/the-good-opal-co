@@ -9,6 +9,70 @@ import type { BuilderOpal, RingConfig } from './config'
 
 export type StudioBackdropId = 'gallery' | 'slate' | 'daylight'
 export type MetalFinishId = 'polished' | 'satin' | 'hammered'
+export type BandWidthId = 'slim' | 'classic' | 'bold'
+export type RecessFinishId = 'patina' | 'bright'
+
+export interface BandWidthPreset {
+  id: BandWidthId
+  label: string
+  mmLabel: string
+  detail: string
+  widthScale: number
+}
+
+export const bandWidthPresets: Readonly<Record<BandWidthId, BandWidthPreset>> = {
+  slim: {
+    id: 'slim',
+    label: 'Slim',
+    mmLabel: '2.0 mm',
+    detail: 'Delicate, light-wearing band that lets the opal take centre stage',
+    widthScale: 0.78,
+  },
+  classic: {
+    id: 'classic',
+    label: 'Classic',
+    mmLabel: '2.8 mm',
+    detail: 'Our studio reference proportion balanced for everyday wear',
+    widthScale: 1,
+  },
+  bold: {
+    id: 'bold',
+    label: 'Bold',
+    mmLabel: '4.0 mm',
+    detail: 'Substantial heirloom shank with extra presence and weight',
+    widthScale: 1.32,
+  },
+}
+
+export const bandWidthList: readonly BandWidthPreset[] = [
+  bandWidthPresets.slim,
+  bandWidthPresets.classic,
+  bandWidthPresets.bold,
+]
+
+export interface RecessFinishPreset {
+  id: RecessFinishId
+  label: string
+  detail: string
+}
+
+export const recessFinishPresets: Readonly<Record<RecessFinishId, RecessFinishPreset>> = {
+  patina: {
+    id: 'patina',
+    label: 'Oxidised patina',
+    detail: 'Hand-darkened bezel recesses that frame opal fire and granules',
+  },
+  bright: {
+    id: 'bright',
+    label: 'Bright clean',
+    detail: 'Un-oxidised precious metal throughout for a uniform luminous glow',
+  },
+}
+
+export const recessFinishList: readonly RecessFinishPreset[] = [
+  recessFinishPresets.patina,
+  recessFinishPresets.bright,
+]
 
 export interface MetalFinishPreset {
   id: MetalFinishId
@@ -26,11 +90,11 @@ export const metalFinishPresets: Readonly<Record<MetalFinishId, MetalFinishPrese
     id: 'polished',
     label: 'High polish',
     detail: 'Mirror-bright freshly buffed lustre',
-    roughnessMultiplier: 1,
-    clearcoat: 0.18,
-    clearcoatRoughness: 0.15,
-    bumpScale: 0.002,
-    normalVariationMultiplier: 1,
+    roughnessMultiplier: 0.96,
+    clearcoat: 0.26,
+    clearcoatRoughness: 0.12,
+    bumpScale: 0.0018,
+    normalVariationMultiplier: 0.96,
   },
   satin: {
     id: 'satin',
@@ -458,6 +522,49 @@ export function createStudioSurfaceTextures(backdrop: StudioBackdropId): StudioS
   }
 }
 
+export function createStudioSoftShadowTexture(shadowColor: string): CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  const parsed = new Color(shadowColor)
+  const r = Math.round(parsed.r * 255)
+  const g = Math.round(parsed.g * 255)
+  const b = Math.round(parsed.b * 255)
+
+  // Smooth multi-stop Gaussian falloff — zero hard edges or shadow-map teeth
+  const grad = ctx.createRadialGradient(
+    size * 0.5,
+    size * 0.5,
+    size * 0.02,
+    size * 0.5,
+    size * 0.5,
+    size * 0.49
+  )
+  grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.96)`)
+  grad.addColorStop(0.22, `rgba(${r}, ${g}, ${b}, 0.72)`)
+  grad.addColorStop(0.46, `rgba(${r}, ${g}, ${b}, 0.34)`)
+  grad.addColorStop(0.72, `rgba(${r}, ${g}, ${b}, 0.10)`)
+  grad.addColorStop(0.9, `rgba(${r}, ${g}, ${b}, 0.02)`)
+  grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`)
+
+  ctx.clearRect(0, 0, size, size)
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, size, size)
+
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.minFilter = LinearFilter
+  texture.magFilter = LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
 export type EngravingFontId = 'serif' | 'sans'
 
 const hallmarkLabels: Record<RingConfig['metal'], string> = {
@@ -497,6 +604,9 @@ export function createHallmarkTexture(
   if (!ctx) return null
 
   ctx.clearRect(0, 0, canvas.width, canvas.height)
+  // Flip horizontally so text reads cleanly left-to-right on the inner BackSide cylinder wall
+  ctx.translate(canvas.width, 0)
+  ctx.scale(-1, 1)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 

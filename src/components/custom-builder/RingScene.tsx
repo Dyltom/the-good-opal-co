@@ -41,15 +41,19 @@ import {
   Vector3,
 } from 'three'
 import {
+  bandWidthPresets,
   createHallmarkTexture,
   createHandForgedMetalMaps,
   createRealisticOpalCanvasTexture,
+  createStudioSoftShadowTexture,
   createStudioSurfaceTextures,
   metalFinishPresets,
   studioBackdropPresets,
+  type BandWidthId,
   type EngravingFontId,
   type MetalFinishId,
   type MetalSurfaceMaps,
+  type RecessFinishId,
   type StudioBackdropId,
 } from './procedural-textures'
 import {
@@ -118,11 +122,19 @@ import {
   type ApprovedAssetFraming,
 } from './approved-asset'
 
-export type RingView = 'three-quarter' | 'front' | 'profile' | 'inside'
-export type { EngravingFontId, MetalFinishId, StudioBackdropId } from './procedural-textures'
+export type RingView = 'three-quarter' | 'front' | 'profile' | 'inside' | 'macro'
+export type {
+  BandWidthId,
+  EngravingFontId,
+  MetalFinishId,
+  RecessFinishId,
+  StudioBackdropId,
+} from './procedural-textures'
 
 const insideCameraPosition: CameraVector = [-0.65, 2.75, 5.05]
 const insideCameraUp: CameraVector = [0, 1, 0]
+const macroCameraPosition: CameraVector = [-0.52, 3.35, 1.55]
+const macroCameraUp: CameraVector = [0, 0, -1]
 
 function getSceneCameraPosition(view: RingView, width: number, height: number): CameraVector {
   if (view === 'inside') {
@@ -134,30 +146,47 @@ function getSceneCameraPosition(view: RingView, width: number, height: number): 
       insideCameraPosition[2] * scale,
     ]
   }
+  if (view === 'macro') {
+    const aspect = width / Math.max(1, height)
+    const scale = aspect < 0.9 ? 1.16 : 1
+    return [
+      macroCameraPosition[0] * scale,
+      macroCameraPosition[1] * scale,
+      macroCameraPosition[2] * scale,
+    ]
+  }
   return getCameraPosition(view, width, height)
 }
 
 function getSceneCameraBasePosition(view: RingView): CameraVector {
-  return view === 'inside' ? insideCameraPosition : cameraPositions[view]
+  if (view === 'inside') return insideCameraPosition
+  if (view === 'macro') return macroCameraPosition
+  return cameraPositions[view]
 }
 
 function getSceneCameraUp(view: RingView): CameraVector {
-  return view === 'inside' ? insideCameraUp : cameraUpVectors[view]
+  if (view === 'inside') return insideCameraUp
+  if (view === 'macro') return macroCameraUp
+  return cameraUpVectors[view]
 }
 
 interface RingSceneProps {
   approvedAssetResetKey?: string
   backdrop?: StudioBackdropId
+  bandWidth?: BandWidthId
   config: RingConfig
   allowMotion: boolean
   engravingFont?: EngravingFontId
   engravingText?: string
   lightAngle?: number
+  lowPowerMode?: boolean
   metalFinish?: MetalFinishId
   onCanvasReady?: (canvas: HTMLCanvasElement) => void
   onContextLost: () => void
+  onContextRestored?: () => void
   onApprovedAssetFailure?: () => void
   onRenderReady?: () => void
+  recessFinish?: RecessFinishId
   reduceMotion?: boolean
   renderModel: RingRenderModelSelection
   selectedOpal?: BuilderOpal
@@ -265,7 +294,8 @@ function CameraPreset({
     const position = distance
       ? direction.multiplyScalar(distance).add(new Vector3(...target))
       : new Vector3(baseX, baseY, baseZ)
-    const lookTarget: CameraVector = view === 'inside' ? [0, -0.14, 0] : target
+    const lookTarget: CameraVector =
+      view === 'inside' ? [0, -0.14, 0] : view === 'macro' ? [0, 0.95, 0] : target
     camera.up.set(...getSceneCameraUp(view))
     camera.position.copy(position)
     camera.lookAt(...lookTarget)
@@ -351,7 +381,25 @@ function MetalMaterial({
   )
 }
 
-function PatinaMaterial({ metal }: { metal: RingConfig['metal'] }) {
+function PatinaMaterial({
+  metal,
+  recessFinish = 'patina',
+}: {
+  metal: RingConfig['metal']
+  recessFinish?: RecessFinishId
+}) {
+  if (recessFinish === 'bright') {
+    return (
+      <meshPhysicalMaterial
+        color={metalColours[metal]}
+        metalness={metal === 'sterling-silver' ? 0.95 : 0.97}
+        roughness={0.22}
+        clearcoat={0.2}
+        clearcoatRoughness={0.14}
+        envMapIntensity={1.45}
+      />
+    )
+  }
   const shadowColour =
     metal === 'sterling-silver'
       ? '#161815'
@@ -426,7 +474,24 @@ function SolderGrainMaterial({
   )
 }
 
-function SolderSupportMaterial({ metal }: { metal: RingConfig['metal'] }) {
+function SolderSupportMaterial({
+  metal,
+  recessFinish = 'patina',
+}: {
+  metal: RingConfig['metal']
+  recessFinish?: RecessFinishId
+}) {
+  if (recessFinish === 'bright') {
+    return (
+      <meshPhysicalMaterial
+        color={metalColours[metal]}
+        metalness={0.94}
+        roughness={0.28}
+        clearcoat={0.14}
+        envMapIntensity={1.38}
+      />
+    )
+  }
   const colour =
     metal === 'sterling-silver'
       ? '#1a1b18'
@@ -808,6 +873,7 @@ function useResilientOpalPhoto(selectedOpal?: BuilderOpal): LoadedOpalPhoto | un
     let cancelled = false
     let retainedTexture: Texture | undefined
     const loader = new TextureLoader()
+    loader.setCrossOrigin('anonymous')
     const load = (source: NonNullable<typeof preferredSource>, allowFallback: boolean) => {
       loader.load(
         source.url,
@@ -1440,6 +1506,7 @@ function BezelWall({
   finish = 'metal',
   metalFinish = 'polished',
   offset,
+  recessFinish = 'patina',
   thickness,
   topZ,
   contour,
@@ -1451,6 +1518,7 @@ function BezelWall({
   finish?: 'metal' | 'patina'
   metalFinish?: MetalFinishId
   offset: number
+  recessFinish?: RecessFinishId
   thickness: number
   topZ: number
   contour?: BuilderStoneContourV1
@@ -1489,7 +1557,7 @@ function BezelWall({
   return (
     <mesh castShadow geometry={geometry} receiveShadow>
       {finish === 'patina' ? (
-        <PatinaMaterial metal={config.metal} />
+        <PatinaMaterial metal={config.metal} recessFinish={recessFinish} />
       ) : (
         <MetalMaterial finish={metalFinish} metal={config.metal} roughness={0.3} />
       )}
@@ -1505,6 +1573,7 @@ function ProfiledBezelLip({
   innerOffset,
   metalFinish = 'polished',
   outerOffset,
+  recessFinish = 'patina',
   topZ,
 }: {
   config: RingConfig
@@ -1514,6 +1583,7 @@ function ProfiledBezelLip({
   innerOffset: number
   metalFinish?: MetalFinishId
   outerOffset: number
+  recessFinish?: RecessFinishId
   topZ: number
 }) {
   const [width, height] = dimensions
@@ -1568,9 +1638,15 @@ function ProfiledBezelLip({
       />
       <meshStandardMaterial
         attach="material-1"
-        color={config.metal === 'sterling-silver' ? '#0e100d' : '#4a2f12'}
-        metalness={0.48}
-        roughness={0.86}
+        color={
+          recessFinish === 'bright'
+            ? metalColours[config.metal]
+            : config.metal === 'sterling-silver'
+              ? '#0e100d'
+              : '#4a2f12'
+        }
+        metalness={recessFinish === 'bright' ? 0.94 : 0.48}
+        roughness={recessFinish === 'bright' ? 0.24 : 0.86}
       />
     </mesh>
   )
@@ -1580,11 +1656,13 @@ function HaloSupport({
   bottomZ,
   config,
   contour,
+  recessFinish = 'patina',
   topZ,
 }: {
   bottomZ: number
   config: RingConfig
   contour: readonly HaloSupportContourPoint[]
+  recessFinish?: RecessFinishId
   topZ: number
 }) {
   const geometry = useMemo(
@@ -1595,7 +1673,7 @@ function HaloSupport({
 
   return (
     <mesh castShadow geometry={geometry} receiveShadow>
-      <SolderSupportMaterial metal={config.metal} />
+      <SolderSupportMaterial metal={config.metal} recessFinish={recessFinish} />
     </mesh>
   )
 }
@@ -1749,6 +1827,7 @@ function Setting({
   config,
   lightAngle = 0,
   metalFinish = 'polished',
+  recessFinish = 'patina',
   selectedOpal,
   transitionKey,
 }: {
@@ -1756,6 +1835,7 @@ function Setting({
   config: RingConfig
   lightAngle?: number
   metalFinish?: MetalFinishId
+  recessFinish?: RecessFinishId
   selectedOpal?: BuilderOpal
   transitionKey: string
 }) {
@@ -1913,6 +1993,7 @@ function Setting({
             bottomZ={bezelBottom}
             finish="patina"
             offset={oxidizedSeatOffset}
+            recessFinish={recessFinish}
             thickness={oxidizedSeatThickness}
             topZ={bezelTop}
             contour={contour}
@@ -1948,6 +2029,7 @@ function Setting({
         innerOffset={bezelCapInnerOffset}
         metalFinish={metalFinish}
         outerOffset={outerBezelOffset}
+        recessFinish={recessFinish}
         topZ={bezelTop + profile.bezelLipRadius * 0.18}
       />
       <BezelWall
@@ -1956,6 +2038,7 @@ function Setting({
         bottomZ={patinaGroove.bottomZ}
         finish="patina"
         offset={profile.innerSeamOffset}
+        recessFinish={recessFinish}
         thickness={patinaGroove.thickness}
         topZ={patinaGroove.topZ}
         contour={contour}
@@ -1967,6 +2050,7 @@ function Setting({
             config={config}
             bottomZ={Math.max(bezelBottom, 0.008)}
             contour={haloSupportContour}
+            recessFinish={recessFinish}
             topZ={0.026}
           />
           {profile.beadBridgeRadius > 0 && (
@@ -2270,6 +2354,7 @@ function RingShank({
 }
 
 function ProceduralShank({
+  bandWidth = 'classic',
   config,
   engravingFont,
   engravingText,
@@ -2277,6 +2362,7 @@ function ProceduralShank({
   selectedOpal,
   surfaceMaps,
 }: {
+  bandWidth?: BandWidthId
   config: RingConfig
   engravingFont?: EngravingFontId
   engravingText?: string
@@ -2285,6 +2371,9 @@ function ProceduralShank({
   surfaceMaps?: MetalSurfaceMaps | null
 }) {
   const styleProfile = ringStyleGeometryProfiles[config.style]
+  const widthScale = bandWidthPresets[bandWidth].widthScale
+  const scaledShankRadius = styleProfile.shankRadius * widthScale
+  const scaledShoulderRadius = styleProfile.shoulderRadius * widthScale
   const { measurements, stoneDimensions: dimensions } = getSettingPlacement(config, selectedOpal)
   const [stoneWidth, stoneHeight] = dimensions
   const shoulderAnchorHalfWidth = useMemo(
@@ -2306,9 +2395,9 @@ function ProceduralShank({
         settingBaseY={measurements.outerRadius}
         settingHalfWidth={shoulderAnchorHalfWidth}
         shoulderDepth={styleProfile.shoulderDepth}
-        shoulderRadius={styleProfile.shoulderRadius}
+        shoulderRadius={scaledShoulderRadius}
         tubeDepth={styleProfile.shankDepth}
-        tubeRadius={styleProfile.shankRadius}
+        tubeRadius={scaledShankRadius}
         shoulderUnderlap={styleProfile.shoulderUnderlap}
         shoulderJoinDrop={styleProfile.shoulderJoinDrop}
         shoulderTransition={styleProfile.shoulderTransition}
@@ -2323,7 +2412,7 @@ function ProceduralShank({
         surfaceMaps={surfaceMaps}
       />
       <InnerBandHallmark
-        bandWidth={styleProfile.shankRadius * 2}
+        bandWidth={scaledShankRadius * 2}
         engravingFont={engravingFont}
         engravingText={engravingText}
         innerRadius={measurements.centreRadius - styleProfile.shankDepth}
@@ -2335,20 +2424,24 @@ function ProceduralShank({
 
 function RingModel({
   animateOpalPlacement,
+  bandWidth = 'classic',
   config,
   engravingFont,
   engravingText,
   lightAngle = 0,
   metalFinish = 'polished',
+  recessFinish = 'patina',
   selectedOpal,
   transitionKey,
 }: {
   animateOpalPlacement: boolean
+  bandWidth?: BandWidthId
   config: RingConfig
   engravingFont?: EngravingFontId
   engravingText?: string
   lightAngle?: number
   metalFinish?: MetalFinishId
+  recessFinish?: RecessFinishId
   selectedOpal?: BuilderOpal
   transitionKey: string
 }) {
@@ -2358,6 +2451,7 @@ function RingModel({
   return (
     <group>
       <ProceduralShank
+        bandWidth={bandWidth}
         config={config}
         engravingFont={engravingFont}
         engravingText={engravingText}
@@ -2372,6 +2466,7 @@ function RingModel({
           config={config}
           lightAngle={lightAngle}
           metalFinish={metalFinish}
+          recessFinish={recessFinish}
           selectedOpal={selectedOpal}
           transitionKey={transitionKey}
         />
@@ -2586,32 +2681,53 @@ function StudioSceneSync({
 
 function StudioGroundShadow({
   backdrop,
+  bandWidth = 'classic',
   config,
+  lightAngle = 0,
   selectedOpal,
   shadowColor,
   shadowOpacity,
 }: {
   backdrop: StudioBackdropId
+  bandWidth?: BandWidthId
   config: RingConfig
+  lightAngle?: number
   selectedOpal?: BuilderOpal
   shadowColor: string
   shadowOpacity: number
 }) {
   const { measurements } = getSettingPlacement(config, selectedOpal)
   const styleProfile = ringStyleGeometryProfiles[config.style]
-  const groundY = -(measurements.outerRadius + styleProfile.shankDepth + 0.025)
+  const widthScale = bandWidthPresets[bandWidth].widthScale
+  // Seat the stone plinth right at the physical resting tangent of the bottom band edge
+  const groundY = -(measurements.outerRadius + 0.008)
   const surfaceTextures = useMemo(() => createStudioSurfaceTextures(backdrop), [backdrop])
+  const softShadowTexture = useMemo(
+    () => createStudioSoftShadowTexture(shadowColor),
+    [shadowColor]
+  )
   useEffect(() => () => surfaceTextures?.dispose(), [surfaceTextures])
+  useEffect(() => () => softShadowTexture?.dispose(), [softShadowTexture])
+
+  const radians = (lightAngle * Math.PI) / 180
+  const contactWidth = Math.max(1.25, measurements.outerRadius * 1.55)
+  const contactDepth = Math.max(0.46, styleProfile.shankRadius * widthScale * 5.2)
+  const penumbraWidth = contactWidth * 1.85
+  const penumbraDepth = Math.max(1.35, contactDepth * 2.55)
+  const penumbraOffsetX = -Math.sin(radians) * 0.28
+  const penumbraOffsetZ = -Math.cos(radians) * 0.08 - 0.02
+  const contactOpacity = Math.min(0.62, shadowOpacity * 2.35)
+  const penumbraOpacity = Math.min(0.32, shadowOpacity * 1.15)
 
   return (
     <group position={[0, groundY, 0]}>
       {surfaceTextures && (
-        <mesh position={[0, -0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[0, -0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[4.4, 64]} />
           <meshStandardMaterial
             alphaMap={surfaceTextures.alphaMap}
             bumpMap={surfaceTextures.bumpMap}
-            bumpScale={backdrop === 'slate' ? 0.014 : 0.006}
+            bumpScale={backdrop === 'slate' ? 0.014 : 0.005}
             depthWrite={false}
             map={surfaceTextures.map}
             metalness={backdrop === 'slate' ? 0.08 : 0.02}
@@ -2620,10 +2736,40 @@ function StudioGroundShadow({
           />
         </mesh>
       )}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[5.5, 48]} />
-        <shadowMaterial color={shadowColor} opacity={shadowOpacity} transparent />
-      </mesh>
+      {softShadowTexture && (
+        <>
+          {/* Wide, creamy diffused overhead softbox penumbra that glides with lightAngle */}
+          <mesh
+            position={[penumbraOffsetX, 0.001, penumbraOffsetZ]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[penumbraWidth, penumbraDepth, 1]}
+            renderOrder={1}
+          >
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              depthWrite={false}
+              map={softShadowTexture}
+              opacity={penumbraOpacity}
+              transparent
+            />
+          </mesh>
+          {/* Tight physical contact occlusion directly beneath the resting band curve */}
+          <mesh
+            position={[0, 0.003, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[contactWidth, contactDepth, 1]}
+            renderOrder={2}
+          >
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              depthWrite={false}
+              map={softShadowTexture}
+              opacity={contactOpacity}
+              transparent
+            />
+          </mesh>
+        </>
+      )}
     </group>
   )
 }
@@ -2631,16 +2777,20 @@ function StudioGroundShadow({
 export function RingScene({
   approvedAssetResetKey,
   backdrop = 'gallery',
+  bandWidth = 'classic',
   config,
   allowMotion,
   engravingFont = 'serif',
   engravingText,
   lightAngle = 0,
+  lowPowerMode = false,
   metalFinish = 'polished',
   onCanvasReady,
   onContextLost,
+  onContextRestored,
   onApprovedAssetFailure,
   onRenderReady,
+  recessFinish = 'patina',
   reduceMotion = false,
   renderModel,
   selectedOpal,
@@ -2675,15 +2825,28 @@ export function RingScene({
     () =>
       JSON.stringify([
         backdrop,
+        bandWidth,
         config,
         engravingFont,
         engravingText ?? '',
         lightAngle,
         metalFinish,
+        recessFinish,
         renderedOpal,
         view,
       ]),
-    [backdrop, config, engravingFont, engravingText, lightAngle, metalFinish, renderedOpal, view]
+    [
+      backdrop,
+      bandWidth,
+      config,
+      engravingFont,
+      engravingText,
+      lightAngle,
+      metalFinish,
+      recessFinish,
+      renderedOpal,
+      view,
+    ]
   )
   const opalTransitionKey = useMemo(
     () =>
@@ -2718,7 +2881,11 @@ export function RingScene({
     [approvedFramingKey]
   )
   const activeFramingTarget: CameraVector =
-    view === 'inside' ? [0, -0.14, 0] : (approvedFraming?.target ?? framingTarget)
+    view === 'inside'
+      ? [0, -0.14, 0]
+      : view === 'macro'
+        ? [0, 0.95, 0]
+        : (approvedFraming?.target ?? framingTarget)
 
   return (
     <Canvas
@@ -2727,12 +2894,12 @@ export function RingScene({
         up: getSceneCameraUp(view),
         fov: 32,
       }}
-      dpr={[1, 2]}
+      dpr={lowPowerMode ? [1, 1.5] : [1, 2]}
       frameloop={allowMotion ? 'always' : 'demand'}
       gl={{
         antialias: true,
         alpha: false,
-        powerPreference: 'high-performance',
+        powerPreference: lowPowerMode ? 'default' : 'high-performance',
         preserveDrawingBuffer: true,
       }}
       shadows={{ type: PCFShadowMap }}
@@ -2742,8 +2909,12 @@ export function RingScene({
         gl.toneMapping = ACESFilmicToneMapping
         gl.toneMappingExposure = studioPreset.exposure
         const canvas = gl.domElement
-        canvas.addEventListener('webglcontextlost', () => {
+        canvas.addEventListener('webglcontextlost', (event) => {
+          event.preventDefault()
           if (canvas.isConnected) onContextLost()
+        })
+        canvas.addEventListener('webglcontextrestored', () => {
+          if (canvas.isConnected) onContextRestored?.()
         })
         onCanvasReady?.(canvas)
       }}
@@ -2761,16 +2932,15 @@ export function RingScene({
         position={keyLightPosition}
         intensity={studioPreset.keyIntensity}
         color={studioPreset.keyColor}
-        shadow-bias={-0.00012}
-        shadow-camera-bottom={-2.5}
-        shadow-camera-far={18}
-        shadow-camera-left={-2.5}
+        shadow-bias={-0.00015}
+        shadow-camera-bottom={-2.2}
+        shadow-camera-far={16}
+        shadow-camera-left={-2.2}
         shadow-camera-near={1}
-        shadow-camera-right={2.5}
-        shadow-camera-top={2.5}
-        shadow-mapSize-height={2048}
-        shadow-mapSize-width={2048}
-        shadow-radius={6}
+        shadow-camera-right={2.2}
+        shadow-camera-top={2.2}
+        shadow-mapSize-height={lowPowerMode ? 1024 : 2048}
+        shadow-mapSize-width={lowPowerMode ? 1024 : 2048}
       />
       <directionalLight
         position={[-4.2, 2.4, 3.4]}
@@ -2791,11 +2961,13 @@ export function RingScene({
           fallback={
             <RingModel
               animateOpalPlacement={!reduceMotion}
+              bandWidth={bandWidth}
               config={config}
               engravingFont={engravingFont}
               engravingText={engravingText}
               lightAngle={lightAngle}
               metalFinish={metalFinish}
+              recessFinish={recessFinish}
               selectedOpal={renderedOpal}
               transitionKey={opalTransitionKey}
             />
@@ -2815,11 +2987,13 @@ export function RingScene({
       ) : (
         <RingModel
           animateOpalPlacement={!reduceMotion}
+          bandWidth={bandWidth}
           config={config}
           engravingFont={engravingFont}
           engravingText={engravingText}
           lightAngle={lightAngle}
           metalFinish={metalFinish}
+          recessFinish={recessFinish}
           selectedOpal={renderedOpal}
           transitionKey={opalTransitionKey}
         />
@@ -2828,85 +3002,96 @@ export function RingScene({
       {view !== 'front' && (
         <StudioGroundShadow
           backdrop={backdrop}
+          bandWidth={bandWidth}
           config={config}
+          lightAngle={lightAngle}
           selectedOpal={renderedOpal}
           shadowColor={studioPreset.shadowColor}
           shadowOpacity={studioPreset.shadowOpacity}
         />
       )}
 
-      <Environment resolution={512}>
-        <Lightformer
-          form="rect"
-          intensity={3.9}
-          color="#fffdf8"
-          position={[-0.6, 4.6, 2.8]}
-          rotation={[Math.PI / 3.4, 0, 0]}
-          scale={[5.2, 2.2, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.95}
-          color="#f7f4ee"
-          position={[-1.4, 1.2, 4.8]}
-          scale={[7.5, 5.2, 1]}
-        />
+      <Environment resolution={lowPowerMode ? 256 : 512}>
+        {/* Primary overhead macro jewellery softbox */}
         <Lightformer
           form="rect"
           intensity={4.2}
-          color="#ffffff"
-          position={[0.4, 4.2, -4.2]}
-          rotation={[Math.PI / 6, 0, 0]}
-          scale={[5.8, 1.2, 1]}
+          color="#fffdf8"
+          position={[-0.5, 4.8, 2.6]}
+          rotation={[Math.PI / 3.4, 0, 0]}
+          scale={[5.6, 2.2, 1]}
         />
+        {/* Crisp front specular strip for bright bezel-lip & shoulder catchlights */}
         <Lightformer
           form="rect"
-          intensity={3.0}
-          color="#ebf5f8"
+          intensity={2.4}
+          color="#faf7f2"
+          position={[-1.2, 1.3, 4.9]}
+          scale={[7.2, 4.8, 1]}
+        />
+        {/* Overhead back-rim ribbon separating gold/silver edge from backdrop */}
+        <Lightformer
+          form="rect"
+          intensity={4.5}
+          color="#ffffff"
+          position={[0.4, 4.3, -4.1]}
+          rotation={[Math.PI / 6, 0, 0]}
+          scale={[6.0, 1.2, 1]}
+        />
+        {/* Cool studio sky fill (left) */}
+        <Lightformer
+          form="rect"
+          intensity={3.1}
+          color="#e9f4f8"
           position={[-4.5, 1.4, 2.0]}
           rotation={[0, Math.PI / 2.2, 0]}
-          scale={[4.2, 1.6, 1]}
+          scale={[4.2, 1.8, 1]}
         />
+        {/* Warm champagne bounce card (right) */}
         <Lightformer
           form="rect"
-          intensity={2.6}
-          color="#ffeed4"
-          position={[4.4, 0.4, 1.8]}
+          intensity={2.8}
+          color="#ffecd0"
+          position={[4.4, 0.5, 1.9]}
           rotation={[0, -Math.PI / 2.2, 0]}
-          scale={[3.6, 1.4, 1]}
+          scale={[3.8, 1.6, 1]}
         />
+        {/* Subtle dark vertical contrast flags to carve lifelike metallic reflections */}
         <Lightformer
           form="rect"
-          intensity={0.42}
-          color="#46484e"
-          position={[-3.8, -0.8, 3.6]}
+          intensity={0.34}
+          color="#2c2e34"
+          position={[-3.7, -0.7, 3.6]}
           rotation={[0, Math.PI / 4, 0]}
-          scale={[1.4, 3.2, 1]}
+          scale={[1.2, 3.2, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.42}
-          color="#46484e"
-          position={[3.8, 2.4, 3.4]}
+          intensity={0.34}
+          color="#2c2e34"
+          position={[3.7, 2.3, 3.4]}
           rotation={[0, -Math.PI / 4, 0]}
-          scale={[1.4, 3.0, 1]}
+          scale={[1.2, 3.0, 1]}
         />
+        {/* Soft lower plinth bounce illuminating the underside of the shank */}
         <Lightformer
           form="ring"
-          intensity={studioPreset.isDark ? 1.15 : 1.9}
+          intensity={studioPreset.isDark ? 1.2 : 2.0}
           color={studioPreset.isDark ? '#e1e9f0' : '#fffaf0'}
-          position={[0, -3.4, 2.2]}
+          position={[0, -3.2, 2.0]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={3.0}
+          scale={3.2}
         />
       </Environment>
 
       <OrbitControls
         makeDefault
         target={activeFramingTarget}
+        enableDamping
+        dampingFactor={0.09}
         enablePan={false}
         enableZoom={zoomEnabled}
-        minDistance={4.8}
+        minDistance={view === 'macro' ? 2.4 : 3.6}
         maxDistance={Math.max(8.5, (approvedFraming?.distance ?? 0) * 1.35)}
         autoRotate={allowMotion}
         autoRotateSpeed={0.55}
