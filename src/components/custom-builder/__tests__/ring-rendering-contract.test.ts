@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
+import { hallmarkLabels } from '../procedural-textures'
 
 const sceneSource = readFileSync(resolve(__dirname, '../RingScene.tsx'), 'utf8')
 
@@ -178,5 +179,18 @@ describe('photoreal ring rendering contract', () => {
     expect(sceneSource).toContain('<SolderBridges')
     expect(sceneSource).toContain('radius={profile.beadBridgeRadius}')
     expect(sceneSource).toContain('z={profile.beadBridgeZ}')
+  })
+
+  test('stamps the full brand name and matching purity mark on every metal hallmark', () => {
+    for (const label of Object.values(hallmarkLabels)) {
+      expect(label).toContain('THE GOOD OPAL CO')
+    }
+    expect(hallmarkLabels['sterling-silver']).toMatch(/^925\s/)
+    expect(hallmarkLabels['9ct-gold']).toMatch(/^375\s/)
+    expect(hallmarkLabels['white-gold']).toMatch(/^375 WG\s/)
+    expect(hallmarkLabels['rose-gold']).toMatch(/^375 RG\s/)
+    expect(hallmarkLabels['14k-gold']).toMatch(/^14K\s/)
+    expect(hallmarkLabels['18k-gold']).toMatch(/^18K\s/)
+    expect(hallmarkLabels.platinum).toMatch(/^PT950\s/)
   })
 })

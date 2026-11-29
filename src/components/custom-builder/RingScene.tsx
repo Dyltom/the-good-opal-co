@@ -2149,9 +2149,9 @@ function InnerBandHallmark({
 
   const stampRadius = Math.max(0.4, innerRadius - 0.0025)
   const stampHeight = Math.min(bandWidth * (hasCustom ? 0.82 : 0.62), hasCustom ? 0.145 : 0.1)
-  const arcStart = hasCustom ? -0.56 : -0.38
-  const arcLength = hasCustom ? 1.12 : 0.76
-  const segments = hasCustom ? 48 : 24
+  const arcStart = hasCustom ? -0.56 : -0.48
+  const arcLength = hasCustom ? 1.12 : 0.96
+  const segments = hasCustom ? 48 : 32
 
   return (
     <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, Math.PI]}>
