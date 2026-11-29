@@ -44,6 +44,7 @@ export interface PayPalCheckoutContext {
   email?: string | undefined
   consentAt?: string | undefined
   visitor?: string | undefined
+  adClickId?: string | undefined
 }
 
 const contextSchema = z.object({
@@ -52,6 +53,7 @@ const contextSchema = z.object({
   e: z.string().email().max(254).optional(),
   m: z.string().max(40).optional(),
   v: z.string().max(120).optional(),
+  a: z.string().max(210).optional(),
 })
 
 function encode(value: z.infer<typeof contextSchema>): string {
@@ -65,8 +67,14 @@ export function encodeCheckoutContext(context: PayPalCheckoutContext): string {
     e: context.email,
     m: context.consentAt,
     v: context.visitor,
+    a: context.adClickId,
   }
-  const attempts = [full, { ...full, v: undefined }, { c: full.c, s: full.s }]
+  const attempts = [
+    full,
+    { ...full, v: undefined },
+    { ...full, v: undefined, a: undefined },
+    { c: full.c, s: full.s },
+  ]
   for (const attempt of attempts) {
     const encoded = encode(attempt)
     if (encoded.length <= REFERENCE_ID_MAX) return encoded
@@ -87,6 +95,7 @@ export function decodeCheckoutContext(raw: string | undefined): PayPalCheckoutCo
       email: parsed.data.e,
       consentAt: parsed.data.m,
       visitor: parsed.data.v,
+      adClickId: parsed.data.a,
     }
   } catch {
     return null

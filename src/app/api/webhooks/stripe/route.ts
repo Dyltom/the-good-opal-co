@@ -36,6 +36,7 @@ import {
 } from '@/lib/insights/record'
 import { scrubErrorMessage } from '@/lib/scrub-error'
 import { INSIGHTS_VISITOR_METADATA_KEY } from '@/lib/insights/events'
+import { AD_CLICK_METADATA_KEY } from '@/lib/ads/click-id'
 import { completeExistingOrder, fulfilPaidCheckout } from '@/lib/orders/fulfil-paid-checkout'
 
 /**
@@ -706,6 +707,7 @@ export async function POST(request: NextRequest) {
         currency: session.currency?.toUpperCase() ?? 'AUD',
         placedAt: new Date(session.created * 1000).toISOString(),
         paidAt: new Date(event.created * 1000).toISOString(),
+        adClickId: session.metadata?.[AD_CLICK_METADATA_KEY],
         stripePaymentIntentId:
           typeof session.payment_intent === 'string' ? session.payment_intent : undefined,
         voucherDiscount: session.total_details?.amount_discount

@@ -46,6 +46,7 @@ export interface PaidCheckout {
   placedAt: string
   paidAt: string
   stripePaymentIntentId?: string | undefined
+  adClickId?: string | undefined
   voucherDiscount?: number | undefined
   notes: (string | undefined)[]
   insight: { occurredAt: Date; visitor?: string | undefined; value: number }
@@ -298,6 +299,7 @@ export async function fulfilPaidCheckout(checkout: PaidCheckout): Promise<Order>
         ...(checkout.paymentMethod ? { paymentMethod: checkout.paymentMethod } : {}),
         orderPlacedAt: checkout.placedAt,
         paidAt: checkout.paidAt,
+        ...(checkout.adClickId ? { adClickId: checkout.adClickId } : {}),
         status: inventoryAvailable ? 'processing' : 'pending',
         customer: {
           email: checkout.customer.email,

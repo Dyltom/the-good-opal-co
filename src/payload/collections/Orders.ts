@@ -336,6 +336,15 @@ export const Orders: CollectionConfig = {
       },
     },
     {
+      name: 'adClickId',
+      type: 'text',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'Google ad click id this sale came from, sent to Google Ads as a conversion',
+      },
+    },
+    {
       name: 'stripeDisputeId',
       type: 'text',
       admin: {

@@ -521,6 +521,7 @@ export interface Order {
   inventoryReservation?: (number | null) | InventoryReservation
   stripePaymentIntentId?: string | null
   stripeRefundedAmount?: number | null
+  adClickId?: string | null
   stripeDisputeId?: string | null
   stripeDisputeStatus?: string | null
   statusBeforeDispute?: string | null
@@ -1424,6 +1425,7 @@ export interface OrdersSelect<T extends boolean = true> {
   inventoryReservation?: T
   stripePaymentIntentId?: T
   stripeRefundedAmount?: T
+  adClickId?: T
   stripeDisputeId?: T
   stripeDisputeStatus?: T
   statusBeforeDispute?: T
