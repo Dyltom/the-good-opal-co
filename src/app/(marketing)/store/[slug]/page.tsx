@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ringStyles } from '@/components/custom-builder/config'
 import { ArrowRight } from 'lucide-react'
+import { BezelRingIcon, GranulatedHaloRingIcon } from '@/components/icons/OpalIcons'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Metadata } from 'next'
 import type { Product } from '@/types/payload-types'
@@ -466,13 +467,35 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   <TextLink href="/contact?subject=custom-design">Ask about a custom piece</TextLink>
                 </div>
               ) : builderEligible && stock > 0 ? (
-                <div className="mt-[22px] flex flex-wrap items-baseline gap-x-[22px] gap-y-2.5 border border-rule px-[18px] py-4">
-                  <p className="basis-full font-serif text-[19px] italic leading-[1.2] text-ink">
-                    Design a ring around this opal
-                  </p>
-                  <p className="basis-full text-[13px] text-ink-2">
-                    Try this exact stone in settings in the 3D studio, then request a quote.
-                  </p>
+                <div className="mt-[22px] space-y-3 rounded-sm border border-rule bg-plinth/45 px-[18px] py-4">
+                  <div>
+                    <p className="font-serif text-[19px] italic leading-[1.2] text-ink">
+                      Design a ring around this opal
+                    </p>
+                    <p className="mt-1 text-[13px] text-ink-2">
+                      Preview this exact stone in 3D, test metals on skin tone, add inside-band
+                      engraving, and request a quote.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'gemini', label: 'Gemini', Icon: BezelRingIcon },
+                        { id: 'coral', label: 'Coral', Icon: BezelRingIcon },
+                        { id: 'sun-moon', label: 'Sun & Moon', Icon: GranulatedHaloRingIcon },
+                        { id: 'aurora', label: 'Aurora', Icon: GranulatedHaloRingIcon },
+                      ] as const
+                    ).map(({ id, label, Icon }) => (
+                      <Link
+                        key={id}
+                        href={`/services/design?p=${encodeURIComponent(String(product.id))}&y=${id}`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-rule bg-bg px-3 text-xs font-medium text-ink transition-colors hover:border-ink"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-accent" />
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
                   <TextLink href={`/services/design?p=${encodeURIComponent(String(product.id))}`}>
                     Open the 3D studio
                   </TextLink>

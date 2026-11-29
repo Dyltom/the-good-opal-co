@@ -3,9 +3,21 @@
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw, Search, Share2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookmarkPlus,
+  ExternalLink,
+  Eye,
+  Layers,
+  PenLine,
+  RotateCcw,
+  Ruler,
+  Search,
+  Share2,
+} from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { getPhotoPlacementScaleMax } from '@/lib/custom-builder/photo-crop'
 import { getBuilderOpalPhotoSource } from '@/lib/custom-builder/opal-photo-source'
@@ -35,11 +47,19 @@ import { OpalFaceImage } from './OpalFaceImage'
 import { OpalPlacementEditor } from './OpalPlacementEditor'
 import { ViewerErrorBoundary } from './ViewerErrorBoundary'
 import { getRenderedStoneAspect } from './geometry'
+import type { RingView } from './RingScene'
 import {
   metalFinishList,
   metalFinishPresets,
+  type EngravingFontId,
   type MetalFinishId,
 } from './procedural-textures'
+import {
+  DesignCompareModal,
+  getRingSizeInfo,
+  RingSizeGuideModal,
+  type SavedDesignConcept,
+} from './RingStudioTools'
 
 const RingPreview = dynamic(() => import('./RingPreview').then((module) => module.RingPreview), {
   ssr: false,
@@ -88,28 +108,6 @@ const metalSwatchGradients: Record<RingConfig['metal'], string> = {
     'radial-gradient(circle at 30% 28%, #ffede4 0%, #e8b39c 42%, #c27f64 78%, #8d533d 100%)',
   platinum:
     'radial-gradient(circle at 30% 28%, #ffffff 0%, #dfe3e8 42%, #a8aeb8 78%, #737a84 100%)',
-}
-
-const usToAuRingSize: Record<number, string> = {
-  4: 'H',
-  4.5: 'I',
-  5: 'J½',
-  5.5: 'K½',
-  6: 'L½',
-  6.5: 'M½',
-  7: 'N½',
-  7.5: 'O½',
-  8: 'P½',
-  8.5: 'Q½',
-  9: 'R½',
-  9.5: 'S½',
-  10: 'T½',
-  10.5: 'U½',
-  11: 'V½',
-  11.5: 'W½',
-  12: 'X½',
-  12.5: 'Y½',
-  13: 'Z+1',
 }
 
 function designUrlForConfig(config: RingConfig): URL {
@@ -180,9 +178,7 @@ function OptionGroup<K extends keyof RingConfig>({
                     selected ? 'ring-1 ring-bg/45' : 'ring-1 ring-black/15'
                   )}
                   style={
-                    gradient
-                      ? { backgroundImage: gradient }
-                      : { backgroundColor: option.colour }
+                    gradient ? { backgroundImage: gradient } : { backgroundColor: option.colour }
                   }
                 />
               )}
@@ -467,7 +463,7 @@ function RingStylePicker({
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-bg/90 text-ink shadow-sm"
+                  className="absolute bottom-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-rule bg-bg/95 text-ink shadow-sm"
                 >
                   <SettingBadgeIcon setting={style.setting} />
                 </span>
@@ -517,7 +513,19 @@ export function RingConfigurator({
     return { ...styled, shape: shapeForOpal(initialOpal) }
   })
   const [metalFinish, setMetalFinish] = useState<MetalFinishId>('polished')
+  const [engravingText, setEngravingText] = useState('')
+  const [engravingFont, setEngravingFont] = useState<EngravingFontId>('serif')
+  const [previewView, setPreviewView] = useState<RingView>('three-quarter')
+  const [showSizeGuide, setShowSizeGuide] = useState(false)
+  const [savedDesigns, setSavedDesigns] = useState<SavedDesignConcept[]>([])
+  const [showCompareModal, setShowCompareModal] = useState(false)
   const [shareStatus, setShareStatus] = useState('')
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  const handleCanvasReady = useCallback((canvas: HTMLCanvasElement) => {
+    canvasRef.current = canvas
+  }, [])
+
   const selectedOpal = useMemo(
     () => opals.find((opal) => opal.id === config.opalId),
     [config.opalId, opals]
@@ -581,12 +589,14 @@ export function RingConfigurator({
           : 'Ring only. Pick an opal to see the total'
   const estimate = estimateTotal ? `${estimateTotal}. ${estimateDetail}` : estimateDetail
   const isStartingDesign = useMemo(
-    () => JSON.stringify(config) === JSON.stringify(initialConfig) && metalFinish === 'polished',
-    [config, initialConfig, metalFinish]
+    () =>
+      JSON.stringify(config) === JSON.stringify(initialConfig) &&
+      metalFinish === 'polished' &&
+      engravingText.trim() === '',
+    [config, engravingText, initialConfig, metalFinish]
   )
   const activeFinishPreset = metalFinishPresets[metalFinish]
-  const innerDiameterMm = (14.9 + (config.size - 4) * 0.815).toFixed(1)
-  const auRingLetter = usToAuRingSize[config.size] ?? 'N½'
+  const sizeRow = getRingSizeInfo(config.size)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -608,6 +618,51 @@ export function RingConfigurator({
     setConfig((current) =>
       applyRingStyle({ ...current, ...defaultOpalPlacement, opalId: undefined }, current.style)
     )
+  }
+
+  const engravingLine = engravingText.trim()
+    ? `\nInside-band engraving (${engravingFont === 'serif' ? 'Atelier Serif' : 'Modern Sans'}): "${engravingText.trim()}"`
+    : ''
+
+  const contactParams = new URLSearchParams({
+    subject: 'custom-design',
+    product: `Custom ring concept: ${description}`,
+    message: `I created a custom ring concept and would like to discuss stone availability, final design, timing, and an exact quote.\n\nConcept: ${description}\nBench finish: ${activeFinishPreset.label}${engravingLine}\n\nBuilder estimate (AUD): ${estimate}`,
+    design: JSON.stringify(config),
+  })
+  const contactHref = `/contact?${contactParams.toString()}`
+
+  function handleSaveToShortlist() {
+    let thumbnailDataUrl: string | undefined
+    try {
+      thumbnailDataUrl = canvasRef.current?.toDataURL('image/png')
+    } catch {
+      thumbnailDataUrl = undefined
+    }
+    const nextItem: SavedDesignConcept = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: Date.now(),
+      config: { ...config },
+      metalFinish,
+      engravingText: engravingText.trim(),
+      engravingFont,
+      description,
+      estimateTotal,
+      estimateDetail,
+      opalName: selectedOpal?.name,
+      thumbnailDataUrl,
+      contactHref,
+    }
+    setSavedDesigns((current) => [nextItem, ...current].slice(0, 4))
+    setShareStatus('Saved to shortlist for comparison.')
+  }
+
+  function handleLoadSavedDesign(item: SavedDesignConcept) {
+    setConfig(item.config)
+    setMetalFinish(item.metalFinish)
+    setEngravingText(item.engravingText)
+    setEngravingFont(item.engravingFont)
+    setShareStatus('Loaded saved concept into 3D studio.')
   }
 
   async function shareDesign() {
@@ -636,18 +691,15 @@ export function RingConfigurator({
     }
   }
 
-  const contactParams = new URLSearchParams({
-    subject: 'custom-design',
-    product: `Custom ring concept: ${description}`,
-    message: `I created a custom ring concept and would like to discuss stone availability, final design, timing, and an exact quote.\n\nConcept: ${description}\nBench finish: ${activeFinishPreset.label}\n\nBuilder estimate (AUD): ${estimate}`,
-    design: JSON.stringify(config),
-  })
   const viewerResetKey = JSON.stringify([
     selectedOpal?.id ?? 'reference-opal',
     config.style,
     config.metal,
     renderModel,
   ])
+
+  const engravingStep = hasEditableOpalPhoto ? '05' : '04'
+  const sizeStep = hasEditableOpalPhoto ? '06' : '05'
 
   return (
     <section aria-labelledby="builder-heading" className="bg-bg">
@@ -657,13 +709,20 @@ export function RingConfigurator({
             <RingPreview
               config={config}
               description={description}
+              engravingFont={engravingFont}
+              engravingText={engravingText}
+              estimateLabel={estimateTotal ? `${estimateTotal} AUD` : estimateDetail}
               metalFinish={metalFinish}
+              onCanvasReady={handleCanvasReady}
+              onSelectMetal={(metal) => updateConfig('metal', metal)}
+              onViewChange={setPreviewView}
               reference={{
                 image: selectedStyle.referenceImage,
                 name: selectedStyle.referenceName,
               }}
               renderModel={renderModel}
               selectedOpal={selectedOpal}
+              view={previewView}
             />
           </ViewerErrorBoundary>
         </div>
@@ -776,9 +835,77 @@ export function RingConfigurator({
                 </div>
               )}
 
+              {/* Live 3D Inner-Band Personal Engraving */}
               <fieldset>
-                <StepLegend step={hasEditableOpalPhoto ? '05' : '04'}>Ring size</StepLegend>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
+                <StepLegend step={engravingStep}>
+                  Inside engraving <span className="font-sans text-xs font-normal text-ink-3">(optional)</span>
+                </StepLegend>
+                <div className="mt-3 space-y-2.5">
+                  <div className="relative">
+                    <label htmlFor="ring-engraving-input" className="sr-only">
+                      Inside-band custom engraving text
+                    </label>
+                    <PenLine
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+                    />
+                    <input
+                      id="ring-engraving-input"
+                      type="text"
+                      maxLength={18}
+                      value={engravingText}
+                      onChange={(event) => setEngravingText(event.target.value)}
+                      placeholder="Initials, date, or short phrase"
+                      className="min-h-11 w-full rounded-full border border-rule bg-bg pl-9 pr-14 text-sm text-ink placeholder:text-ink-2 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                    />
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[11px] tabular-nums text-ink-3">
+                      {engravingText.length}/18
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div role="group" aria-label="Engraving lettering style" className="flex gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={engravingFont === 'serif'}
+                        onClick={() => setEngravingFont('serif')}
+                        className={cn(
+                          'inline-flex min-h-8 items-center rounded-full border px-3 font-serif text-xs italic transition-colors',
+                          engravingFont === 'serif'
+                            ? 'border-ink bg-ink text-bg'
+                            : 'border-rule bg-bg text-ink hover:border-rule-2'
+                        )}
+                      >
+                        Atelier Serif
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={engravingFont === 'sans'}
+                        onClick={() => setEngravingFont('sans')}
+                        className={cn(
+                          'inline-flex min-h-8 items-center rounded-full border px-3 text-[11px] font-medium uppercase tracking-[0.06em] transition-colors',
+                          engravingFont === 'sans'
+                            ? 'border-ink bg-ink text-bg'
+                            : 'border-rule bg-bg text-ink hover:border-rule-2'
+                        )}
+                      >
+                        Modern Sans
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewView('inside')}
+                      className="inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-accent underline decoration-accent/50 underline-offset-4 hover:text-ink"
+                    >
+                      <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                      Preview inside band
+                    </button>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <StepLegend step={sizeStep}>Ring size</StepLegend>
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
                   <select
                     value={config.size}
                     onChange={(event) => updateConfig('size', Number(event.target.value))}
@@ -795,8 +922,16 @@ export function RingConfigurator({
                     ))}
                   </select>
                   <span className="inline-flex min-h-9 items-center rounded-full border border-rule bg-plinth/60 px-3 text-xs font-medium text-ink">
-                    AU / UK {auRingLetter} · {innerDiameterMm} mm
+                    AU / UK {sizeRow.au} · {sizeRow.diameterMm} mm
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSizeGuide(true)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-rule bg-bg px-3 text-xs font-medium text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Ruler aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+                    Find your size
+                  </button>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-ink-2">
                   Know an AU or UK letter size instead? Add it to your enquiry. We confirm sizing
@@ -810,6 +945,8 @@ export function RingConfigurator({
               onClick={() => {
                 setConfig(initialConfig)
                 setMetalFinish('polished')
+                setEngravingText('')
+                setEngravingFont('serif')
               }}
               disabled={isStartingDesign}
               className="inline-flex min-h-10 items-center gap-2 text-xs text-ink-2 underline decoration-ink-3 underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45"
@@ -823,33 +960,58 @@ export function RingConfigurator({
             className="sticky bottom-0 z-20 border-t border-rule bg-bg/95 backdrop-blur supports-[backdrop-filter]:bg-bg/85 lg:static"
           >
             <div className="px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 lg:py-4">
-              <p
-                aria-live="polite"
-                className="line-clamp-1 font-serif text-base leading-snug sm:text-lg lg:line-clamp-2"
-              >
-                <span className="sr-only">Your concept: </span>
-                {description}
-              </p>
-              <p className="mt-1 text-base font-medium text-ink sm:text-lg">
-                {estimateTotal ? (
-                  <>
-                    Subtotal {estimateTotal}{' '}
-                    <span className="text-xs font-normal text-ink-2">
-                      AUD{opalPrice ? '' : ', ring only'}
-                    </span>
-                  </>
-                ) : (
-                  estimateDetail
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p
+                    aria-live="polite"
+                    className="line-clamp-1 font-serif text-base leading-snug sm:text-lg lg:line-clamp-2"
+                  >
+                    <span className="sr-only">Your concept: </span>
+                    {description}
+                  </p>
+                  <p className="mt-1 text-base font-medium text-ink sm:text-lg">
+                    {estimateTotal ? (
+                      <>
+                        Subtotal {estimateTotal}{' '}
+                        <span className="text-xs font-normal text-ink-2">
+                          AUD{opalPrice ? '' : ', ring only'}
+                        </span>
+                      </>
+                    ) : (
+                      estimateDetail
+                    )}
+                  </p>
+                </div>
+
+                {savedDesigns.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCompareModal(true)}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-accent/40 bg-plinth px-3 text-xs font-medium text-ink transition-colors hover:border-ink"
+                  >
+                    <Layers aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+                    Compare ({savedDesigns.length})
+                  </button>
                 )}
-              </p>
+              </div>
+
               <div className="mt-2.5 flex gap-2">
                 <Link
-                  href={`/contact?${contactParams.toString()}`}
+                  href={contactHref}
                   className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-bg transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:text-base"
                 >
                   Request my design consultation{' '}
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={handleSaveToShortlist}
+                  aria-label="Save design to shortlist for comparison"
+                  title="Save concept to compare side by side"
+                  className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-full border border-rule bg-bg text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                >
+                  <BookmarkPlus aria-hidden="true" className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={shareDesign}
@@ -866,6 +1028,25 @@ export function RingConfigurator({
           </div>
         </div>
       </div>
+
+      {showSizeGuide && (
+        <RingSizeGuideModal
+          currentSize={config.size}
+          onApply={(size) => updateConfig('size', size)}
+          onClose={() => setShowSizeGuide(false)}
+        />
+      )}
+
+      {showCompareModal && (
+        <DesignCompareModal
+          items={savedDesigns}
+          onClose={() => setShowCompareModal(false)}
+          onLoad={handleLoadSavedDesign}
+          onRemove={(id) =>
+            setSavedDesigns((current) => current.filter((item) => item.id !== id))
+          }
+        />
+      )}
     </section>
   )
 }

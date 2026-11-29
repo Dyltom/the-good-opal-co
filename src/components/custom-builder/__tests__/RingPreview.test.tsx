@@ -151,7 +151,18 @@ describe('RingPreview sold-design comparison', () => {
 
     const scaleButton = screen.getByRole('button', { name: 'Toggle on-finger proportion guide' })
     fireEvent.click(scaleButton)
-    expect(screen.getByRole('region', { name: 'On-finger proportion guide' })).not.toBeNull()
+    expect(
+      screen.getByRole('dialog', { name: 'On-finger proportion and skin-tone studio' })
+    ).not.toBeNull()
     expect(screen.getByText(/US 7 · AU N½/)).not.toBeNull()
+    const oliveSkinButton = screen.getByRole('button', { name: 'Olive' })
+    fireEvent.click(oliveSkinButton)
+    expect(oliveSkinButton.getAttribute('aria-pressed')).toBe('true')
+
+    const insideViewButton = screen.getByRole('button', {
+      name: 'Inside band and engraving view',
+    })
+    fireEvent.click(insideViewButton)
+    expect(insideViewButton.getAttribute('aria-pressed')).toBe('true')
   })
 })
