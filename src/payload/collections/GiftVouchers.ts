@@ -49,8 +49,6 @@ export const GiftVouchers: CollectionConfig = {
           await sendGiftVoucherEmail(req.payload, doc.id, req)
         } catch (error) {
           req.payload.logger.error({ err: error, msg: `Gift voucher ${doc.code} email failed` })
-          const { recordServerError } = await import('@/lib/insights/record')
-          await recordServerError({ kind: 'email', path: '/admin/collections/gift-vouchers', error, reference: `Gift voucher ${doc.code} email` })
         }
         return doc
       },
