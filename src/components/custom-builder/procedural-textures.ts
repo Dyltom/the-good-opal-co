@@ -90,31 +90,31 @@ export const metalFinishPresets: Readonly<Record<MetalFinishId, MetalFinishPrese
     id: 'polished',
     label: 'High polish',
     detail: 'Mirror-bright freshly buffed lustre',
-    roughnessMultiplier: 0.96,
-    clearcoat: 0.26,
-    clearcoatRoughness: 0.12,
-    bumpScale: 0.0018,
-    normalVariationMultiplier: 0.96,
+    roughnessMultiplier: 0.86,
+    clearcoat: 0.34,
+    clearcoatRoughness: 0.08,
+    bumpScale: 0.0007,
+    normalVariationMultiplier: 0.18,
   },
   satin: {
     id: 'satin',
     label: 'Satin brushed',
     detail: 'Soft velvety matte sheen',
-    roughnessMultiplier: 1.62,
-    clearcoat: 0.05,
-    clearcoatRoughness: 0.36,
-    bumpScale: 0.0046,
-    normalVariationMultiplier: 0.85,
+    roughnessMultiplier: 1.72,
+    clearcoat: 0.04,
+    clearcoatRoughness: 0.42,
+    bumpScale: 0.0038,
+    normalVariationMultiplier: 0.36,
   },
   hammered: {
     id: 'hammered',
     label: 'Hand-hammered',
     detail: 'Organic planished facets that catch light',
-    roughnessMultiplier: 1.12,
-    clearcoat: 0.15,
-    clearcoatRoughness: 0.18,
-    bumpScale: 0.011,
-    normalVariationMultiplier: 2.05,
+    roughnessMultiplier: 1.08,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.16,
+    bumpScale: 0.0115,
+    normalVariationMultiplier: 1.95,
   },
 }
 
@@ -157,7 +157,7 @@ export const studioBackdropPresets: Readonly<Record<StudioBackdropId, StudioBack
     containerBgClass: 'bg-[#ebe6dd]',
     envDomeColor: '#c2bab0',
     isDark: false,
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.17,
     shadowColor: '#2c251d',
     exposure: 1.0,
     ambientIntensity: 0.24,
@@ -199,24 +199,24 @@ export const studioBackdropPresets: Readonly<Record<StudioBackdropId, StudioBack
     id: 'daylight',
     label: 'Sunlit',
     detail: 'Warm Australian daylight',
-    canvasBackground: '#f2eadc',
-    containerBgClass: 'bg-[#f2eadc]',
-    envDomeColor: '#d9ceb9',
+    canvasBackground: '#f0e4ce',
+    containerBgClass: 'bg-[#f0e4ce]',
+    envDomeColor: '#decfa9',
     isDark: false,
-    shadowOpacity: 0.17,
-    shadowColor: '#3a2c1c',
-    exposure: 1.02,
-    ambientIntensity: 0.26,
-    hemiSky: '#fff9ed',
-    hemiGround: '#c4b49c',
-    hemiIntensity: 0.68,
-    keyColor: '#fff2d8',
-    keyIntensity: 1.6,
-    keyPosition: [2.4, 7.8, 2.2],
-    fillColor: '#e8f4fb',
-    fillIntensity: 0.55,
-    rimColor: '#ffe6bf',
-    rimIntensity: 0.46,
+    shadowOpacity: 0.21,
+    shadowColor: '#3d2d1b',
+    exposure: 1.03,
+    ambientIntensity: 0.24,
+    hemiSky: '#fff6e4',
+    hemiGround: '#c6b190',
+    hemiIntensity: 0.66,
+    keyColor: '#ffe9c6',
+    keyIntensity: 1.65,
+    keyPosition: [2.5, 7.6, 2.2],
+    fillColor: '#e4f2fb',
+    fillIntensity: 0.52,
+    rimColor: '#ffdfb0',
+    rimIntensity: 0.48,
   },
 }
 
@@ -418,68 +418,47 @@ export function createStudioSurfaceTextures(backdrop: StudioBackdropId): StudioS
 
     const grad = colorCtx.createRadialGradient(x, y, 0, x, y, radius)
     if (backdrop === 'slate') {
-      grad.addColorStop(0, light ? 'rgba(54, 58, 66, 0.24)' : 'rgba(14, 15, 18, 0.28)')
+      grad.addColorStop(0, light ? 'rgba(42, 46, 54, 0.22)' : 'rgba(15, 17, 20, 0.26)')
       grad.addColorStop(1, 'rgba(27, 29, 33, 0)')
     } else if (backdrop === 'daylight') {
-      grad.addColorStop(0, light ? 'rgba(255, 250, 240, 0.34)' : 'rgba(216, 200, 176, 0.24)')
-      grad.addColorStop(1, 'rgba(242, 234, 220, 0)')
+      grad.addColorStop(0, light ? 'rgba(255, 248, 234, 0.30)' : 'rgba(210, 192, 164, 0.22)')
+      grad.addColorStop(1, 'rgba(240, 228, 206, 0)')
     } else {
-      grad.addColorStop(0, light ? 'rgba(252, 249, 244, 0.34)' : 'rgba(206, 198, 186, 0.22)')
+      grad.addColorStop(0, light ? 'rgba(252, 249, 244, 0.30)' : 'rgba(206, 198, 186, 0.20)')
       grad.addColorStop(1, 'rgba(235, 230, 221, 0)')
     }
     colorCtx.fillStyle = grad
     colorCtx.fillRect(0, 0, size, size)
 
     const bGrad = bumpCtx.createRadialGradient(x, y, 0, x, y, radius * 0.7)
-    bGrad.addColorStop(0, light ? 'rgba(168, 168, 168, 0.28)' : 'rgba(92, 92, 92, 0.28)')
+    bGrad.addColorStop(0, light ? 'rgba(150, 150, 150, 0.20)' : 'rgba(106, 106, 106, 0.20)')
     bGrad.addColorStop(1, 'rgba(128, 128, 128, 0)')
     bumpCtx.fillStyle = bGrad
     bumpCtx.fillRect(0, 0, size, size)
   }
 
-  colorCtx.lineCap = 'round'
-  for (let index = 0; index < 16; index += 1) {
-    const startX = seededUnit(seed + 300 + index * 5.7) * size
-    const startY = seededUnit(seed + 400 + index * 3.1) * size
-    const cpX = startX + (seededUnit(seed + 500 + index * 7.3) - 0.5) * 180
-    const cpY = startY + (seededUnit(seed + 600 + index * 2.7) - 0.5) * 140
-    const endX = startX + (seededUnit(seed + 700 + index * 4.9) - 0.5) * 260
-    const endY = startY + (seededUnit(seed + 800 + index * 6.1) - 0.5) * 180
-
-    colorCtx.strokeStyle =
-      backdrop === 'slate'
-        ? 'rgba(72, 78, 88, 0.14)'
-        : backdrop === 'daylight'
-          ? 'rgba(196, 179, 152, 0.14)'
-          : 'rgba(182, 175, 166, 0.16)'
-    colorCtx.lineWidth = 1.2 + (index % 3) * 1.1
-    colorCtx.beginPath()
-    colorCtx.moveTo(startX, startY)
-    colorCtx.quadraticCurveTo(cpX, cpY, endX, endY)
-    colorCtx.stroke()
-  }
-
-  for (let index = 0; index < 420; index += 1) {
+  // Ultra-fine matte mineral micro-grain (zero distracting scratches or bright dust dots)
+  for (let index = 0; index < 360; index += 1) {
     const x = seededUnit(seed + 1200 + index * 3.73) * size
     const y = seededUnit(seed + 1800 + index * 5.19) * size
-    const r = 0.7 + seededUnit(seed + 2400 + index * 1.91) * 1.6
+    const r = 0.5 + seededUnit(seed + 2400 + index * 1.91) * 1.05
     const light = index % 3 === 0
 
     colorCtx.fillStyle =
       backdrop === 'slate'
         ? light
-          ? 'rgba(118, 126, 138, 0.14)'
-          : 'rgba(10, 11, 14, 0.24)'
+          ? 'rgba(66, 72, 82, 0.08)'
+          : 'rgba(12, 13, 16, 0.14)'
         : light
-          ? 'rgba(255, 255, 255, 0.22)'
-          : 'rgba(155, 145, 132, 0.14)'
+          ? 'rgba(255, 255, 255, 0.14)'
+          : 'rgba(155, 145, 132, 0.09)'
     colorCtx.beginPath()
     colorCtx.arc(x, y, r, 0, Math.PI * 2)
     colorCtx.fill()
 
-    bumpCtx.fillStyle = light ? 'rgba(176, 176, 176, 0.35)' : 'rgba(84, 84, 84, 0.35)'
+    bumpCtx.fillStyle = light ? 'rgba(154, 154, 154, 0.22)' : 'rgba(102, 102, 102, 0.22)'
     bumpCtx.beginPath()
-    bumpCtx.arc(x, y, r * 1.15, 0, Math.PI * 2)
+    bumpCtx.arc(x, y, r * 1.1, 0, Math.PI * 2)
     bumpCtx.fill()
   }
 
@@ -559,6 +538,84 @@ export function createStudioSoftShadowTexture(shadowColor: string): CanvasTextur
 
   ctx.clearRect(0, 0, size, size)
   ctx.fillStyle = grad
+  ctx.fillRect(0, 0, size, size)
+
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.minFilter = LinearFilter
+  texture.magFilter = LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
+/**
+ * Photorealistic soft ring-loop + bezel tabletop shadow for 3/4 and Loupe views
+ * where the ring rests naturally on its side on the studio surface.
+ */
+export function createRingLoopShadowTexture(shadowColor: string): CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  const parsed = new Color(shadowColor)
+  const r = Math.round(parsed.r * 255)
+  const g = Math.round(parsed.g * 255)
+  const b = Math.round(parsed.b * 255)
+
+  ctx.clearRect(0, 0, size, size)
+
+  // Soft diffused interior bounce occlusion inside the ring loop
+  const fillGrad = ctx.createRadialGradient(
+    size * 0.5,
+    size * 0.54,
+    size * 0.04,
+    size * 0.5,
+    size * 0.54,
+    size * 0.44
+  )
+  fillGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.24)`)
+  fillGrad.addColorStop(0.58, `rgba(${r}, ${g}, ${b}, 0.14)`)
+  fillGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`)
+  ctx.fillStyle = fillGrad
+  ctx.fillRect(0, 0, size, size)
+
+  // Soft annular contact shadow directly under the circular shank rim
+  const loopCx = size * 0.5
+  const loopCy = size * 0.54
+  const loopRadius = size * 0.275
+  const rings: readonly [number, number][] = [
+    [size * 0.125, 0.12],
+    [size * 0.085, 0.2],
+    [size * 0.052, 0.3],
+    [size * 0.028, 0.42],
+  ]
+  for (const [lineWidth, alpha] of rings) {
+    ctx.beginPath()
+    ctx.arc(loopCx, loopCy, loopRadius, 0, Math.PI * 2)
+    ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`
+    ctx.lineWidth = lineWidth
+    ctx.stroke()
+  }
+
+  // Soft elliptical shadow pad cast beneath the raised opal bezel at +Y (top of canvas)
+  const headGrad = ctx.createRadialGradient(
+    size * 0.5,
+    size * 0.23,
+    size * 0.02,
+    size * 0.5,
+    size * 0.23,
+    size * 0.22
+  )
+  headGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.52)`)
+  headGrad.addColorStop(0.42, `rgba(${r}, ${g}, ${b}, 0.26)`)
+  headGrad.addColorStop(0.76, `rgba(${r}, ${g}, ${b}, 0.08)`)
+  headGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`)
+  ctx.fillStyle = headGrad
   ctx.fillRect(0, 0, size, size)
 
   const texture = new CanvasTexture(canvas)
