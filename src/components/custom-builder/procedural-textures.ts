@@ -130,6 +130,7 @@ export interface StudioBackdropPreset {
   detail: string
   canvasBackground: string
   containerBgClass: string
+  envDomeColor: string
   isDark: boolean
   shadowOpacity: number
   shadowColor: string
@@ -154,21 +155,22 @@ export const studioBackdropPresets: Readonly<Record<StudioBackdropId, StudioBack
     detail: 'Soft warm linen studio',
     canvasBackground: '#ebe6dd',
     containerBgClass: 'bg-[#ebe6dd]',
+    envDomeColor: '#c2bab0',
     isDark: false,
     shadowOpacity: 0.14,
     shadowColor: '#2c251d',
-    exposure: 1.06,
-    ambientIntensity: 0.2,
-    hemiSky: '#faf5ec',
-    hemiGround: '#9c9284',
-    hemiIntensity: 0.58,
-    keyColor: '#fff9ef',
-    keyIntensity: 1.75,
+    exposure: 1.0,
+    ambientIntensity: 0.24,
+    hemiSky: '#fbf7f0',
+    hemiGround: '#b5aa99',
+    hemiIntensity: 0.62,
+    keyColor: '#fffaf2',
+    keyIntensity: 1.35,
     keyPosition: [1.8, 8.2, 2.4],
-    fillColor: '#e9f3f7',
-    fillIntensity: 0.65,
-    rimColor: '#fff2df',
-    rimIntensity: 0.36,
+    fillColor: '#eef5f8',
+    fillIntensity: 0.58,
+    rimColor: '#fff2de',
+    rimIntensity: 0.44,
   },
   slate: {
     id: 'slate',
@@ -176,21 +178,22 @@ export const studioBackdropPresets: Readonly<Record<StudioBackdropId, StudioBack
     detail: 'Deep stone to highlight opal fire',
     canvasBackground: '#1b1d21',
     containerBgClass: 'bg-[#1b1d21]',
+    envDomeColor: '#7f858f',
     isDark: true,
-    shadowOpacity: 0.32,
+    shadowOpacity: 0.34,
     shadowColor: '#050608',
-    exposure: 1.1,
-    ambientIntensity: 0.14,
-    hemiSky: '#e4ecf4',
-    hemiGround: '#2b2e35',
-    hemiIntensity: 0.44,
-    keyColor: '#fff8ec',
-    keyIntensity: 1.95,
+    exposure: 1.04,
+    ambientIntensity: 0.18,
+    hemiSky: '#e8eff6',
+    hemiGround: '#545a65',
+    hemiIntensity: 0.54,
+    keyColor: '#fff8ee',
+    keyIntensity: 1.55,
     keyPosition: [1.9, 8.0, 2.6],
-    fillColor: '#d7eaf4',
-    fillIntensity: 0.68,
+    fillColor: '#dcecf6',
+    fillIntensity: 0.64,
     rimColor: '#ffe7c7',
-    rimIntensity: 0.48,
+    rimIntensity: 0.56,
   },
   daylight: {
     id: 'daylight',
@@ -198,21 +201,22 @@ export const studioBackdropPresets: Readonly<Record<StudioBackdropId, StudioBack
     detail: 'Warm Australian daylight',
     canvasBackground: '#f2eadc',
     containerBgClass: 'bg-[#f2eadc]',
+    envDomeColor: '#d9ceb9',
     isDark: false,
     shadowOpacity: 0.17,
     shadowColor: '#3a2c1c',
-    exposure: 1.09,
-    ambientIntensity: 0.22,
-    hemiSky: '#fff8ea',
-    hemiGround: '#ad9c83',
-    hemiIntensity: 0.64,
-    keyColor: '#fff1d4',
-    keyIntensity: 2.05,
+    exposure: 1.02,
+    ambientIntensity: 0.26,
+    hemiSky: '#fff9ed',
+    hemiGround: '#c4b49c',
+    hemiIntensity: 0.68,
+    keyColor: '#fff2d8',
+    keyIntensity: 1.6,
     keyPosition: [2.4, 7.8, 2.2],
-    fillColor: '#e4f2fa',
-    fillIntensity: 0.58,
-    rimColor: '#ffe5bd',
-    rimIntensity: 0.4,
+    fillColor: '#e8f4fb',
+    fillIntensity: 0.55,
+    rimColor: '#ffe6bf',
+    rimIntensity: 0.46,
   },
 }
 
@@ -619,17 +623,17 @@ export function createHallmarkTexture(
   } else {
     const inscription =
       engravingFont === 'sans' ? cleaned.toUpperCase() : cleaned
-    const fullStamp = `${shortStampLabels[metal]}  ·  ${inscription}  ·  GOOD OPAL`
-    const fontSize = fullStamp.length > 28 ? 34 : 40
+    const fullStamp = `${shortStampLabels[metal]}  ·  ${inscription}`
+    const fontSize = fullStamp.length > 20 ? 46 : 54
     ctx.font =
       engravingFont === 'serif'
-        ? `italic 500 ${fontSize}px Georgia, "Times New Roman", serif`
-        : `500 ${fontSize - 3}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+        ? `italic 600 ${fontSize}px Georgia, "Times New Roman", serif`
+        : `600 ${fontSize - 4}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
 
-    // Subtle lower-edge metallic bevel highlight + dark laser-engraved recessed core
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)'
+    // Subtle lower-edge metallic bevel highlight + crisp laser-engraved recessed core
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'
     ctx.fillText(fullStamp, canvas.width / 2, canvas.height / 2 + 2.5)
-    ctx.fillStyle = 'rgba(14, 12, 10, 0.78)'
+    ctx.fillStyle = 'rgba(12, 10, 8, 0.90)'
     ctx.fillText(fullStamp, canvas.width / 2, canvas.height / 2)
   }
 

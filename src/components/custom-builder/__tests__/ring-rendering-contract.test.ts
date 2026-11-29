@@ -63,10 +63,11 @@ describe('photoreal ring rendering contract', () => {
 
   test('uses colour-managed PBR metals with studio lighting and soft ground shadows', () => {
     expect(sceneSource).toContain('metalness={isSterlingSilver ? 0.96 : 0.98}')
-    expect(sceneSource).toContain('envMapIntensity={isSterlingSilver ? 1.45 : 1.58}')
+    expect(sceneSource).toContain('envMapIntensity={isSterlingSilver ? 1.15 : 1.24}')
     expect(sceneSource).toContain('gl.toneMapping = ACESFilmicToneMapping')
     expect(sceneSource).toContain('shadows={{ type: PCFShadowMap }}')
-    expect(sceneSource).toContain('<Environment resolution={lowPowerMode ? 256 : 512}>')
+    expect(sceneSource).toContain('<Environment key={backdrop} resolution={lowPowerMode ? 128 : 256}>')
+    expect(sceneSource).toContain('color={studioPreset.envDomeColor}')
     expect(sceneSource).toContain('<StudioGroundShadow')
     expect(sceneSource).toContain('createStudioSoftShadowTexture')
     expect(sceneSource).toContain("loader.setCrossOrigin('anonymous')")
@@ -154,9 +155,9 @@ describe('photoreal ring rendering contract', () => {
     expect(sceneSource).toContain('usesHandmadeSurface ? [grainTiltX, grainTiltY, 0] : undefined')
     expect(sceneSource).toContain('<SolderGrainMaterial')
     expect(sceneSource).toMatch(
-      /function SolderGrainMaterial[\s\S]*facetedSolderColour[\s\S]*envMapIntensity=\{faceted \? 1\.55 : organic \? 1\.52 : 1\.58\}/
+      /function SolderGrainMaterial[\s\S]*facetedSolderColour[\s\S]*envMapIntensity=\{faceted \? 1\.22 : organic \? 1\.2 : 1\.26\}/
     )
-    expect(sceneSource).toContain('faceted ? 1.55 : organic ? 1.52 : 1.58')
+    expect(sceneSource).toContain('faceted ? 1.22 : organic ? 1.2 : 1.26')
     expect(sceneSource).toContain("organic={profile.beadPrimitive === 'organic-granule'}")
     expect(sceneSource).toContain('getSolderGrainTone(key, usesHandmadeSurface)')
     expect(sceneSource).not.toContain('flatShading={organic}')

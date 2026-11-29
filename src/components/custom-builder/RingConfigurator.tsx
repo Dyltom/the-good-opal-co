@@ -812,12 +812,12 @@ export function RingConfigurator({
                   </div>
                   <p className="mt-1.5 text-xs text-ink-2">{activeFinishPreset.detail}</p>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-4">
                   <div role="group" aria-label="Band width profile">
                     <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
                       Band width
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
                       {bandWidthList.map((preset) => {
                         const active = bandWidth === preset.id
                         return (
@@ -827,7 +827,7 @@ export function RingConfigurator({
                             aria-pressed={active}
                             onClick={() => setBandWidth(preset.id)}
                             className={cn(
-                              'inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                              'inline-flex min-h-9 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
                               active
                                 ? 'border-ink bg-ink text-bg'
                                 : 'border-rule bg-bg text-ink hover:border-rule-2'
@@ -851,7 +851,7 @@ export function RingConfigurator({
                     <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
                       Recess contrast
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
                       {recessFinishList.map((preset) => {
                         const active = recessFinish === preset.id
                         return (
@@ -861,7 +861,7 @@ export function RingConfigurator({
                             aria-pressed={active}
                             onClick={() => setRecessFinish(preset.id)}
                             className={cn(
-                              'inline-flex min-h-9 items-center rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                              'inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
                               active
                                 ? 'border-ink bg-ink text-bg'
                                 : 'border-rule bg-bg text-ink hover:border-rule-2'
