@@ -1,13 +1,16 @@
 import type { ReactElement } from 'react'
 import { randomBytes } from 'node:crypto'
 import { Resend } from 'resend'
+import { absoluteUrl } from '@/emails/email-frame'
 import { OrderConfirmationEmail } from '@/emails/order-confirmation'
+import { OwnerOrderEmail } from '@/emails/owner-order'
 import { captureGiftVoucherHold } from '@/lib/gift-vouchers'
 import { recordCheckoutInsight } from '@/lib/insights/record'
 import { reservationMatchesCheckoutItems } from '@/lib/inventory-reservations'
 import { buildMyPostCsv, isLabelReady } from '@/lib/mypost-labels'
 import { subscribeCheckoutBuyer } from '@/lib/newsletter/checkout-buyer'
 import { getPayload } from '@/lib/payload'
+import { adminOrderUrl, appBaseUrl, toEmailOrder } from '@/lib/orders/order-email'
 import type { Order } from '@/types/payload-types'
 
 export interface PaidCheckoutItem {
@@ -64,35 +67,8 @@ export async function sendOrderConfirmation(order: Order): Promise<void> {
       to: order.customer.email,
       subject: `Order confirmation - ${order.orderNumber}`,
       react: OrderConfirmationEmail({
-        orderNumber: order.orderNumber,
-        customerName: order.customer.name,
-        items: order.items.map((item) => ({
-          name: item.name,
-          price: item.price,
-          quantity: item.quantity,
-          image: item.image ?? undefined,
-        })),
-        subtotal: order.subtotal,
-        shipping: order.shipping ?? 0,
-        giftVoucher: order.giftVoucherCode
-          ? { code: order.giftVoucherCode, amount: order.giftVoucherAmount ?? 0 }
-          : undefined,
-        discount: order.giftVoucherCode
-          ? undefined
-          : Math.max(
-              0,
-              Math.round((order.subtotal + (order.shipping ?? 0) - order.total) * 100) / 100
-            ) || undefined,
-        total: order.total,
-        shippingAddress: {
-          line1: order.shippingAddress.line1,
-          line2: order.shippingAddress.line2 ?? undefined,
-          city: order.shippingAddress.city,
-          state: order.shippingAddress.state ?? undefined,
-          postalCode: order.shippingAddress.postalCode ?? undefined,
-          country: order.shippingAddress.country,
-        },
-        baseUrl: (process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, ''),
+        order: toEmailOrder(order),
+        baseUrl: appBaseUrl(),
         supportEmail: process.env['CONTACT_EMAIL'] ?? '',
         requiresInventoryReview: order.status === 'pending',
       }) as ReactElement,
@@ -125,7 +101,7 @@ function formatAud(amount: number): string {
 }
 
 function ownerOrderEmailText(order: Order): string {
-  const adminUrl = `${(process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')}/admin/collections/orders/${order.id}`
+  const adminUrl = adminOrderUrl(order)
   const address = order.shippingAddress
   return [
     ...(order.status === 'pending'
@@ -175,6 +151,13 @@ export async function sendOwnerOrderNotification(order: Order): Promise<void> {
       replyTo: order.customer.email,
       subject: `${order.status === 'pending' ? 'Inventory review required' : 'New order'} - ${order.orderNumber}`,
       text: ownerOrderEmailText(order),
+      react: OwnerOrderEmail({
+        order: toEmailOrder(order),
+        adminUrl: adminOrderUrl(order),
+        baseUrl: appBaseUrl(),
+        requiresInventoryReview: order.status === 'pending',
+        labelAttached: isLabelReady(order),
+      }) as ReactElement,
       ...(isLabelReady(order)
         ? {
             attachments: [
@@ -225,10 +208,29 @@ export async function completeExistingOrder(reference: string): Promise<Order | 
 
 const PROVIDER_NAMES = { stripe: 'Stripe', paypal: 'PayPal' } as const
 
+type PayloadClient = Awaited<ReturnType<typeof getPayload>>
+
+async function firstPhotoForItemsWithout(payload: PayloadClient, items: PaidCheckoutItem[]): Promise<Map<string, string>> {
+  const productIds = items.filter((item) => !item.image).map((item) => item.productId)
+  if (productIds.length === 0) return new Map()
+  const { docs } = await payload
+    .find({ collection: 'products', where: { id: { in: productIds } }, depth: 1, limit: productIds.length, overrideAccess: true })
+    .catch(() => ({ docs: [] }))
+  const baseUrl = appBaseUrl()
+  return new Map(
+    docs.flatMap((product) => {
+      const image = product.images?.[0]?.image
+      const url = typeof image === 'object' ? absoluteUrl(baseUrl, image?.url) : undefined
+      return url ? [[String(product.id), url] as const] : []
+    })
+  )
+}
+
 export async function fulfilPaidCheckout(checkout: PaidCheckout): Promise<Order> {
   const payload = await getPayload()
   const { items, reservationToken, shippingAddress } = checkout
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const photos = await firstPhotoForItemsWithout(payload, items)
 
   const transactionID = await payload.db.beginTransaction()
   if (transactionID === null) {
@@ -316,7 +318,7 @@ export async function fulfilPaidCheckout(checkout: PaidCheckout): Promise<Order>
           name: item.name,
           price: item.price,
           quantity: item.quantity,
-          image: item.image,
+          image: item.image ?? photos.get(item.productId),
         })),
         subtotal,
         shipping: checkout.shipping,

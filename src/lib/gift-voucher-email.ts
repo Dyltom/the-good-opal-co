@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react'
 import type { Payload, PayloadRequest } from 'payload'
 import { Resend } from 'resend'
-import { GiftVoucherEmail, GiftVoucherPurchaseEmail, formatVoucherDate } from '../emails/gift-voucher.tsx'
+import { formatEmailDate } from '../emails/email-frame.tsx'
+import { GiftVoucherEmail, GiftVoucherPurchaseEmail } from '../emails/gift-voucher.tsx'
+import { OwnerNoticeEmail } from '../emails/owner-notice.tsx'
 import type { GiftVoucher } from '../types/payload-types.ts'
 
 type EmailRequest = Partial<PayloadRequest>
@@ -78,14 +80,38 @@ function ownerVoucherEmailText(voucher: GiftVoucher): string {
   return [
     `New gift voucher sold: ${voucher.code}`,
     `Value paid: $${voucher.initialValue.toFixed(2)} AUD`,
-    `Valid until: ${formatVoucherDate(voucher.expiresAt)}`,
+    `Valid until: ${formatEmailDate(voucher.expiresAt)}`,
     '',
     `From: ${voucher.purchaserName ?? ''} <${voucher.purchaserEmail ?? ''}>`,
     `To: ${voucher.recipientName ?? ''} <${voucherDeliveryEmail(voucher) ?? ''}>`,
     ...(voucher.message ? ['', `Message: ${voucher.message}`] : []),
     '',
-    `Open the voucher: ${baseUrl()}/admin/collections/gift-vouchers/${voucher.id}`,
+    `Open the voucher: ${voucherAdminUrl(voucher)}`,
   ].join('\n')
+}
+
+function voucherAdminUrl(voucher: GiftVoucher): string {
+  return `${baseUrl()}/admin/collections/gift-vouchers/${voucher.id}`
+}
+
+export function ownerVoucherEmail(voucher: GiftVoucher): ReactElement {
+  const value = `$${voucher.initialValue.toFixed(2)} AUD`
+  const buyer = voucher.purchaserName || voucher.purchaserEmail || 'Someone'
+  return OwnerNoticeEmail({
+    preview: `${buyer} bought a ${value} gift voucher.`,
+    heading: `A ${value} gift voucher sold`,
+    paragraphs: [`${buyer} bought gift voucher ${voucher.code}. It has been emailed to ${voucherDeliveryEmail(voucher) ?? 'them'}.`],
+    facts: [
+      ['Code', voucher.code],
+      ['Value paid', value],
+      ['Valid until', formatEmailDate(voucher.expiresAt)],
+      ['From', [voucher.purchaserName, voucher.purchaserEmail].filter(Boolean).join(', ')],
+      ['To', [voucher.recipientName, voucherDeliveryEmail(voucher)].filter(Boolean).join(', ')],
+    ],
+    message: voucher.message,
+    action: { href: voucherAdminUrl(voucher), label: 'Open the voucher' },
+    baseUrl: baseUrl(),
+  }) as ReactElement
 }
 
 export async function sendGiftVoucherPurchaseEmails(payload: Payload, voucherId: number): Promise<void> {
@@ -133,6 +159,7 @@ export async function sendGiftVoucherPurchaseEmails(payload: Payload, voucherId:
         replyTo: voucher.purchaserEmail || undefined,
         subject: `New gift voucher - ${voucher.code}`,
         text: ownerVoucherEmailText(voucher),
+        react: ownerVoucherEmail(voucher),
       },
       { idempotencyKey: `owner-gift-voucher/${voucher.id}` }
     )

@@ -1,13 +1,20 @@
+import type { ReactElement } from 'react'
 import { Resend } from 'resend'
+import { OwnerNoticeEmail } from '@/emails/owner-notice'
+import { appBaseUrl } from '@/lib/orders/order-email'
 import { getPayload } from '@/lib/payload'
 import { formatPrice } from '@/lib/utils'
 import type { CustomQuote } from '@/types/payload-types'
 
 export type OwnerQuoteEvent = 'accepted' | 'deposit-paid'
 
+function quoteAdminUrl(quote: CustomQuote): string {
+  return `${appBaseUrl()}/admin/collections/custom-quotes/${quote.id}`
+}
+
 function ownerQuoteEmailText(quote: CustomQuote, event: OwnerQuoteEvent): string {
   const enquiry = typeof quote.enquiry === 'object' ? quote.enquiry : null
-  const adminUrl = `${(process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')}/admin/collections/custom-quotes/${quote.id}`
+  const adminUrl = quoteAdminUrl(quote)
   const deposit =
     event === 'deposit-paid'
       ? `Deposit paid: ${formatPrice(quote.amountPaidCents ?? quote.depositAmountCents)}`
@@ -31,6 +38,36 @@ function ownerQuoteEmailText(quote: CustomQuote, event: OwnerQuoteEvent): string
   ].join('\n')
 }
 
+export function ownerQuoteEmail(quote: CustomQuote, event: OwnerQuoteEvent): ReactElement {
+  const enquiry = typeof quote.enquiry === 'object' ? quote.enquiry : null
+  const customer = enquiry?.name || quote.customerEmail
+  const deposit = event === 'deposit-paid' ? quote.amountPaidCents ?? quote.depositAmountCents : quote.depositAmountCents
+  return OwnerNoticeEmail({
+    preview:
+      event === 'accepted'
+        ? `${customer} accepted ${quote.quoteNumber} for ${formatPrice(quote.amountCents)}.`
+        : `${customer} paid the ${formatPrice(deposit)} deposit on ${quote.quoteNumber}.`,
+    heading: event === 'accepted' ? 'A custom quote was accepted' : 'A quote deposit was paid',
+    paragraphs: [
+      event === 'accepted'
+        ? `${customer} accepted quote ${quote.quoteNumber}.${quote.depositAmountCents > 0 ? ' Their deposit is due next.' : ''}`
+        : `${customer} has paid the deposit for quote ${quote.quoteNumber}. Work on the piece can begin.`,
+    ],
+    facts: [
+      ['Quote', quote.quoteNumber],
+      ['Quote total', formatPrice(quote.amountCents)],
+      event === 'deposit-paid'
+        ? ['Deposit paid', formatPrice(deposit)]
+        : ['Deposit due', quote.depositAmountCents > 0 ? formatPrice(quote.depositAmountCents) : 'No deposit required'],
+      enquiry ? ['Customer', enquiry.name] : null,
+      ['Email', quote.customerEmail],
+      enquiry ? ['Enquiry', enquiry.reference] : null,
+    ],
+    action: { href: quoteAdminUrl(quote), label: 'Open the quote' },
+    baseUrl: appBaseUrl(),
+  }) as ReactElement
+}
+
 export async function notifyOwnerOfQuoteEvent(
   quoteId: number,
   event: OwnerQuoteEvent
@@ -50,6 +87,7 @@ export async function notifyOwnerOfQuoteEvent(
         replyTo: quote.customerEmail,
         subject: `${event === 'accepted' ? 'Quote accepted' : 'Deposit paid'} - ${quote.quoteNumber}`,
         text: ownerQuoteEmailText(quote, event),
+        react: ownerQuoteEmail(quote, event),
       },
       { idempotencyKey: `owner-quote-${event}/${quote.id}` }
     )

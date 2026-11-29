@@ -11,11 +11,16 @@ const carrierLabels: Record<NonNullable<Order['shippingCarrier']>, string> = {
   other: 'Shipping carrier',
 }
 
+const carrierTrackingPages: Partial<Record<NonNullable<Order['shippingCarrier']>, (trackingNumber: string) => string>> = {
+  'australia-post': (n) => `https://auspost.com.au/mypost/track/details/${n}`,
+  startrack: (n) => `https://startrack.com.au/track/details/${n}`,
+  dhl: (n) => `https://www.dhl.com/au-en/home/tracking.html?tracking-id=${n}&submit=1`,
+  fedex: (n) => `https://www.fedex.com/fedextrack/?trknbr=${n}`,
+}
+
 export function carrierTrackingUrl(carrier: Order['shippingCarrier'], trackingNumber: string, baseUrl: string): string {
-  if (carrier === 'australia-post') {
-    return `https://auspost.com.au/mypost/track/details/${encodeURIComponent(trackingNumber)}`
-  }
-  return `${baseUrl}/order-tracking`
+  const page = carrier ? carrierTrackingPages[carrier] : undefined
+  return page ? page(encodeURIComponent(trackingNumber)) : `${baseUrl}/order-tracking`
 }
 
 interface ResendSender {
@@ -76,6 +81,7 @@ export async function sendShipmentNotification(
         carrier,
         customerName: order.customer.name,
         orderNumber: order.orderNumber,
+        pieces: order.items.map((item) => ({ name: item.name, image: item.image, quantity: item.quantity })),
         supportEmail,
         trackingNumber,
         trackingUrl: carrierTrackingUrl(order.shippingCarrier, trackingNumber, baseUrl),

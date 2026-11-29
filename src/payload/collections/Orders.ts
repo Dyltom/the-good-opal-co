@@ -6,6 +6,7 @@ import {
   sendShipmentNotification,
   shouldSendShipmentNotification,
 } from '../../lib/order-shipment.ts'
+import { sendOrderStatusEmail } from '../../lib/order-status-emails.ts'
 import type { Order } from '../../types/payload-types.ts'
 
 /**
@@ -440,6 +441,24 @@ export const Orders: CollectionConfig = {
       },
     },
     {
+      name: 'cancellationEmailSentAt',
+      type: 'date',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'When the buyer was told this order was cancelled',
+      },
+    },
+    {
+      name: 'refundEmailSentAt',
+      type: 'date',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'When the buyer was told this order was refunded',
+      },
+    },
+    {
       name: 'shipmentEmailError',
       type: 'textarea',
       admin: {
@@ -537,6 +556,10 @@ export const Orders: CollectionConfig = {
           throw error
         }
 
+        return doc
+      },
+      async ({ doc, operation, previousDoc, req }) => {
+        if (operation === 'update') await sendOrderStatusEmail(doc as Order, previousDoc as Order, req)
         return doc
       },
     ],

@@ -74,7 +74,7 @@ export async function sendReviewRequests(now = new Date()): Promise<ReviewReques
           react: ReviewRequestEmail({
             firstName: firstName(order.customer.name),
             orderNumber: order.orderNumber,
-            pieces: order.items.map(({ name, slug }) => ({ name, slug })),
+            pieces: order.items.map(({ name, slug, image }) => ({ name, slug, image })),
             baseUrl,
             supportEmail,
             unsubscribeUrl,

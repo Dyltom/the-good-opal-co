@@ -60,6 +60,7 @@ import * as migration_20261128_090000_site_content from './20261128_090000_site_
 import * as migration_20261128_120000_site_content_more_pages from './20261128_120000_site_content_more_pages'
 import * as migration_20261128_150000_site_content_seo_and_policies from './20261128_150000_site_content_seo_and_policies'
 import * as migration_20261129_090000_site_content_lists_and_policy_seo from './20261129_090000_site_content_lists_and_policy_seo'
+import * as migration_20261129_120000_order_status_emails from './20261129_120000_order_status_emails'
 
 export const migrations = [
   {
@@ -371,5 +372,10 @@ export const migrations = [
     up: migration_20261129_090000_site_content_lists_and_policy_seo.up,
     down: migration_20261129_090000_site_content_lists_and_policy_seo.down,
     name: '20261129_090000_site_content_lists_and_policy_seo',
+  },
+  {
+    up: migration_20261129_120000_order_status_emails.up,
+    down: migration_20261129_120000_order_status_emails.down,
+    name: '20261129_120000_order_status_emails',
   },
 ]

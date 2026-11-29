@@ -3,7 +3,11 @@ import type {
   CollectionBeforeChangeHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
+  PayloadRequest,
 } from 'payload'
+import { formatAdminURL } from 'payload/shared'
+import { AdminPasswordResetEmail } from '../../emails/admin-password-reset.tsx'
+import { renderEmailHtml } from '../../emails/render-email-html.ts'
 import { isAdmin, isAdminOrFirstUser, isAdminOrSelf } from '../../lib/payload-access.ts'
 import { checkRateLimit, requestIdentifier } from '../../lib/rate-limit.ts'
 
@@ -36,11 +40,26 @@ export const throttleAuthAttempts: CollectionBeforeOperationHook = async ({
   return args
 }
 
+export async function adminPasswordResetEmailHtml(args?: { req?: PayloadRequest; token?: string }): Promise<string> {
+  const config = args?.req?.payload.config
+  const serverURL = (config?.serverURL ?? '').replace(/\/$/, '')
+  const resetUrl = formatAdminURL({
+    adminRoute: config?.routes.admin ?? '/admin',
+    path: `${config?.admin.routes.reset ?? '/reset'}/${args?.token ?? ''}`,
+    serverURL,
+  })
+  return renderEmailHtml(AdminPasswordResetEmail({ resetUrl, baseUrl: serverURL }))
+}
+
 export const Users: CollectionConfig = {
   slug: 'users',
   auth: {
     useAPIKey: true,
     cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
+    forgotPassword: {
+      generateEmailHTML: adminPasswordResetEmailHtml,
+      generateEmailSubject: () => 'Reset your Good Opal Co admin password',
+    },
   },
   admin: {
     useAsTitle: 'email',

@@ -33,7 +33,7 @@ describe('CustomQuoteEmail', () => {
   it('escapes customer-controlled values and explains a zero-deposit quote', () => {
     const html = renderToStaticMarkup(
       <CustomQuoteEmail
-        customerName={'<img src=x onerror="alert(1)">'}
+        customerName={'<img/src=x/onerror="alert(1)">'}
         depositAmountCents={0}
         quoteNumber={'QUOTE-<script>'}
         quoteUrl={quoteUrl}
@@ -44,9 +44,9 @@ describe('CustomQuoteEmail', () => {
       />
     )
 
-    expect(html).not.toContain('<img src=x')
+    expect(html).not.toContain('<img/src=x')
     expect(html).not.toContain('<script>')
-    expect(html).toContain('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;')
+    expect(html).toContain('&lt;img/src=x/onerror=&quot;alert(1)&quot;&gt;')
     expect(html).toContain('QUOTE-&lt;script&gt;')
     expect(html).toContain('No deposit required')
   })

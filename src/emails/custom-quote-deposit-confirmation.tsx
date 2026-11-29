@@ -1,5 +1,5 @@
 import { formatPrice } from '@/lib/utils'
-import { EmailFrame, emailText } from './email-frame'
+import { EmailFrame, Facts, Heading, Text } from './email-frame'
 
 export function CustomQuoteDepositConfirmationEmail({
   baseUrl,
@@ -13,14 +13,18 @@ export function CustomQuoteDepositConfirmationEmail({
   supportEmail: string
 }) {
   return (
-    <EmailFrame preview={`Deposit received for ${quoteNumber}.`} baseUrl={baseUrl} supportEmail={supportEmail}>
-      <p style={emailText.eyebrow}>Deposit received</p>
-      <h1 style={emailText.heading}>Your deposit is confirmed</h1>
-      <p style={emailText.body}>
-        We received <strong>{formatPrice(depositAmountCents)} AUD</strong> for {quoteNumber}. Your
-        accepted quote and payment evidence are safely recorded. We&apos;ll contact you with the next
-        production update.
-      </p>
+    <EmailFrame preview={`We received your ${formatPrice(depositAmountCents)} deposit for ${quoteNumber}. Work on your piece can begin.`} baseUrl={baseUrl} supportEmail={supportEmail}>
+      <Heading>Your deposit is confirmed</Heading>
+      <Text>
+        Thank you. Your accepted quote and payment are safely recorded, and we&apos;ll contact you with the next update on your
+        piece.
+      </Text>
+      <Facts
+        rows={[
+          ['Quote', quoteNumber],
+          ['Deposit received', <strong key="deposit">{formatPrice(depositAmountCents)} AUD</strong>],
+        ]}
+      />
     </EmailFrame>
   )
 }

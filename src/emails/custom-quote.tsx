@@ -1,8 +1,8 @@
 import { formatPrice } from '@/lib/utils'
-import { EmailButton, EmailFrame, emailColors, emailText } from './email-frame'
+import { EmailButton, EmailFrame, Facts, Heading, Text, TextLink, firstNameOf } from './email-frame'
 
 export interface CustomQuoteEmailProps {
-  baseUrl: string
+  baseUrl?: string
   customerName: string
   depositAmountCents: number
   quoteNumber: string
@@ -13,10 +13,8 @@ export interface CustomQuoteEmailProps {
   validUntil: string
 }
 
-const label = { ...emailText.eyebrow, margin: '0 0 4px' }
-
 export function CustomQuoteEmail({
-  baseUrl,
+  baseUrl = '',
   customerName,
   depositAmountCents,
   quoteNumber,
@@ -26,61 +24,35 @@ export function CustomQuoteEmail({
   totalAmountCents,
   validUntil,
 }: CustomQuoteEmailProps) {
-  const revisionLabel = revision > 1 ? ` · Revision ${revision}` : ''
-
   return (
-    <EmailFrame
-      preview={`Review your personal quote from The Good Opal Co before ${validUntil}.`}
-      baseUrl={baseUrl}
-      supportEmail={supportEmail}
-    >
-      <p style={emailText.eyebrow}>
-        {quoteNumber}
-        {revisionLabel}
-      </p>
-      <h1 style={emailText.heading}>Your custom quote is ready</h1>
-      <p style={emailText.body}>Hi {customerName},</p>
-      <p style={emailText.body}>
-        We&apos;ve prepared the details for your one-of-a-kind piece. Review the design, pricing,
-        deposit and terms before deciding whether to accept. Custom work, including its deposit, is
-        not eligible for change-of-mind returns.
-      </p>
+    <EmailFrame preview={`Your quote for a one-of-a-kind piece is ready. It is valid until ${validUntil}.`} baseUrl={baseUrl} supportEmail={supportEmail}>
+      <Heading>Your custom quote is ready</Heading>
+      <Text>Hi {firstNameOf(customerName) || customerName},</Text>
+      <Text>
+        We&apos;ve prepared the details for your one-of-a-kind piece. Review the design, pricing, deposit and terms before deciding
+        whether to accept. Custom work, including its deposit, is not eligible for change-of-mind returns.
+      </Text>
 
-      <table width="100%" cellPadding="0" cellSpacing="0" role="presentation" style={{ backgroundColor: emailColors.well, margin: '24px 0 0' }}>
-        <tbody>
-          <tr>
-            <td style={{ padding: '18px 20px 8px' }}>
-              <p style={label}>Quoted total</p>
-              <p style={{ fontSize: '22px', margin: 0 }}>{formatPrice(totalAmountCents)} AUD</p>
-            </td>
-          </tr>
-          <tr>
-            <td style={{ padding: '8px 20px 18px' }}>
-              <p style={label}>Deposit after acceptance</p>
-              <p style={{ fontSize: '17px', margin: 0 }}>
-                {depositAmountCents > 0 ? `${formatPrice(depositAmountCents)} AUD` : 'No deposit required'}
-              </p>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <Facts
+        rows={[
+          ['Quote', `${quoteNumber}${revision > 1 ? ` · Revision ${revision}` : ''}`],
+          ['Quoted total', `${formatPrice(totalAmountCents)} AUD`],
+          ['Deposit after acceptance', depositAmountCents > 0 ? `${formatPrice(depositAmountCents)} AUD` : 'No deposit required'],
+        ]}
+      />
 
       <EmailButton href={quoteUrl} label={`Review custom quote ${quoteNumber}`}>
         Review your quote
       </EmailButton>
 
-      <p style={emailText.small}>
+      <Text small>
         Valid until <strong>{validUntil}</strong>. Opening the quote does not accept it or take payment.
-      </p>
-      <p style={{ ...emailText.small, marginTop: '16px', overflowWrap: 'anywhere' }}>
+      </Text>
+      <Text small style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
         Button not working? Copy this secure link into your browser:
         <br />
-        <a href={quoteUrl} style={{ color: emailColors.muted }}>
-          {quoteUrl}
-        </a>
-      </p>
+        <TextLink href={quoteUrl}>{quoteUrl}</TextLink>
+      </Text>
     </EmailFrame>
   )
 }
-
-export default CustomQuoteEmail

@@ -1,4 +1,6 @@
+import type { ReactElement } from 'react'
 import { Resend } from 'resend'
+import { OwnerNoticeEmail } from '@/emails/owner-notice'
 import { recordServerError } from '@/lib/insights/record'
 import { scrubErrorMessage } from '@/lib/scrub-error'
 import {
@@ -69,13 +71,22 @@ async function alertOwner(
   kind: 'unfulfilled' | 'pending',
   lines: string[]
 ): Promise<void> {
+  const ordersUrl = `${siteUrl()}/admin/collections/orders`
   try {
     const { error } = await new Resend(process.env['RESEND_API_KEY']).emails.send(
       {
         from: process.env['EMAIL_FROM'] ?? '',
         to: process.env['CONTACT_EMAIL'] ?? '',
         subject: `PayPal payment needs checking - ${orderId}`,
-        text: [...lines, '', `Orders: ${siteUrl()}/admin/collections/orders`].join('\n'),
+        text: [...lines, '', `Orders: ${ordersUrl}`].join('\n'),
+        react: OwnerNoticeEmail({
+          preview: lines[0] ?? `PayPal order ${orderId} needs checking.`,
+          heading: kind === 'pending' ? 'PayPal is holding a payment' : 'A PayPal payment needs checking',
+          paragraphs: lines.filter(Boolean),
+          facts: [['PayPal order', orderId]],
+          action: { href: ordersUrl, label: 'Open orders' },
+          baseUrl: siteUrl(),
+        }) as ReactElement,
       },
       { idempotencyKey: `paypal-${kind}/${orderId}` }
     )
