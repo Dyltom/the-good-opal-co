@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
+import { Clock, Globe, ShieldCheck, Truck } from 'lucide-react'
 import { Container } from '@/components/layout'
+import { GiftBoxIcon } from '@/components/icons/OpalIcons'
 import { MarketingShell, PageHeader, PolicyText } from '@/components/marketing'
 import { formatDate, getPageContent, pageMetadata } from '@/lib/site-content'
 import { BreadcrumbJsonLd } from '@/components/seo'
@@ -92,21 +94,30 @@ function ShippingText() {
     <>
       <div className="mt-8 grid border-t border-rule md:grid-cols-3 md:border-b">
         <div className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
-          <h2 className="text-[1.375rem] leading-[1.15]">Tracked delivery</h2>
+          <h2 className="flex items-center gap-2 text-[1.375rem] leading-[1.15]">
+            <Truck aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+            Tracked delivery
+          </h2>
           <p className="mt-2 text-sm leading-6 text-ink-2">
             Shipping is free within Australia. Overseas we charge Australia Post&apos;s published
             price for your destination. Every parcel is tracked.
           </p>
         </div>
         <div className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
-          <h2 className="text-[1.375rem] leading-[1.15]">Insured delivery</h2>
+          <h2 className="flex items-center gap-2 text-[1.375rem] leading-[1.15]">
+            <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+            Insured delivery
+          </h2>
           <p className="mt-2 text-sm leading-6 text-ink-2">
             Within Australia, every order over ${EXTRA_COVER_INCLUDED} is insured for its value, and
             orders over ${SIGNATURE_REQUIRED_OVER} are signed for on delivery, at no charge to you.
           </p>
         </div>
         <div className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
-          <h2 className="text-[1.375rem] leading-[1.15]">Delivery estimate</h2>
+          <h2 className="flex items-center gap-2 text-[1.375rem] leading-[1.15]">
+            <Clock aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+            Delivery estimate
+          </h2>
           <p className="mt-2 text-sm leading-6 text-ink-2">{DELIVERY_ESTIMATE}</p>
         </div>
       </div>
@@ -180,7 +191,10 @@ function ShippingText() {
 
       <div className="mt-10 grid gap-10 md:mt-[clamp(40px,4.5vw,64px)] md:grid-cols-2 md:gap-[clamp(24px,4vw,72px)]">
         <section>
-          <h2 className="text-[1.75rem] leading-[1.1] md:text-[2rem]">What happens next</h2>
+          <h2 className="flex items-center gap-2.5 text-[1.75rem] leading-[1.1] md:text-[2rem]">
+            <GiftBoxIcon className="h-5 w-5 shrink-0 text-accent" />
+            What happens next
+          </h2>
           <ol className="mt-4 max-w-[65ch] space-y-3 text-sm leading-6 text-ink-2">
             <li>
               <strong className="font-medium text-ink">1. Confirmation.</strong> You receive an
@@ -197,7 +211,10 @@ function ShippingText() {
           </ol>
         </section>
         <section>
-          <h2 className="text-[1.75rem] leading-[1.1] md:text-[2rem]">International orders</h2>
+          <h2 className="flex items-center gap-2.5 text-[1.75rem] leading-[1.1] md:text-[2rem]">
+            <Globe aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
+            International orders
+          </h2>
           <p className="mt-4 max-w-[65ch] text-sm leading-6 text-ink-2">
             We ship to {shippingCountryList()}. Australia Post does not carry jewellery or precious
             stones to Japan, the United Kingdom, Canada or Hong Kong, so we cannot send there.

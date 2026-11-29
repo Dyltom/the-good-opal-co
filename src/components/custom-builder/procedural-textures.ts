@@ -1,0 +1,634 @@
+import {
+  CanvasTexture,
+  Color,
+  LinearFilter,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from 'three'
+import type { BuilderOpal, RingConfig } from './config'
+
+export type StudioBackdropId = 'gallery' | 'slate' | 'daylight'
+export type MetalFinishId = 'polished' | 'satin' | 'hammered'
+
+export interface MetalFinishPreset {
+  id: MetalFinishId
+  label: string
+  detail: string
+  roughnessMultiplier: number
+  clearcoat: number
+  clearcoatRoughness: number
+  bumpScale: number
+  normalVariationMultiplier: number
+}
+
+export const metalFinishPresets: Readonly<Record<MetalFinishId, MetalFinishPreset>> = {
+  polished: {
+    id: 'polished',
+    label: 'High polish',
+    detail: 'Mirror-bright freshly buffed lustre',
+    roughnessMultiplier: 1,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.15,
+    bumpScale: 0.002,
+    normalVariationMultiplier: 1,
+  },
+  satin: {
+    id: 'satin',
+    label: 'Satin brushed',
+    detail: 'Soft velvety matte sheen',
+    roughnessMultiplier: 1.62,
+    clearcoat: 0.05,
+    clearcoatRoughness: 0.36,
+    bumpScale: 0.0046,
+    normalVariationMultiplier: 0.85,
+  },
+  hammered: {
+    id: 'hammered',
+    label: 'Hand-hammered',
+    detail: 'Organic planished facets that catch light',
+    roughnessMultiplier: 1.12,
+    clearcoat: 0.15,
+    clearcoatRoughness: 0.18,
+    bumpScale: 0.011,
+    normalVariationMultiplier: 2.05,
+  },
+}
+
+export const metalFinishList: readonly MetalFinishPreset[] = [
+  metalFinishPresets.polished,
+  metalFinishPresets.satin,
+  metalFinishPresets.hammered,
+]
+
+export interface StudioBackdropPreset {
+  id: StudioBackdropId
+  label: string
+  detail: string
+  canvasBackground: string
+  containerBgClass: string
+  isDark: boolean
+  shadowOpacity: number
+  shadowColor: string
+  exposure: number
+  ambientIntensity: number
+  hemiSky: string
+  hemiGround: string
+  hemiIntensity: number
+  keyColor: string
+  keyIntensity: number
+  keyPosition: readonly [number, number, number]
+  fillColor: string
+  fillIntensity: number
+  rimColor: string
+  rimIntensity: number
+}
+
+export const studioBackdropPresets: Readonly<Record<StudioBackdropId, StudioBackdropPreset>> = {
+  gallery: {
+    id: 'gallery',
+    label: 'Gallery',
+    detail: 'Soft warm linen studio',
+    canvasBackground: '#ebe6dd',
+    containerBgClass: 'bg-[#ebe6dd]',
+    isDark: false,
+    shadowOpacity: 0.14,
+    shadowColor: '#2c251d',
+    exposure: 1.06,
+    ambientIntensity: 0.2,
+    hemiSky: '#faf5ec',
+    hemiGround: '#9c9284',
+    hemiIntensity: 0.58,
+    keyColor: '#fff9ef',
+    keyIntensity: 1.75,
+    keyPosition: [1.8, 8.2, 2.4],
+    fillColor: '#e9f3f7',
+    fillIntensity: 0.65,
+    rimColor: '#fff2df',
+    rimIntensity: 0.36,
+  },
+  slate: {
+    id: 'slate',
+    label: 'Dark slate',
+    detail: 'Deep stone to highlight opal fire',
+    canvasBackground: '#1b1d21',
+    containerBgClass: 'bg-[#1b1d21]',
+    isDark: true,
+    shadowOpacity: 0.32,
+    shadowColor: '#050608',
+    exposure: 1.1,
+    ambientIntensity: 0.14,
+    hemiSky: '#e4ecf4',
+    hemiGround: '#2b2e35',
+    hemiIntensity: 0.44,
+    keyColor: '#fff8ec',
+    keyIntensity: 1.95,
+    keyPosition: [1.9, 8.0, 2.6],
+    fillColor: '#d7eaf4',
+    fillIntensity: 0.68,
+    rimColor: '#ffe7c7',
+    rimIntensity: 0.48,
+  },
+  daylight: {
+    id: 'daylight',
+    label: 'Sunlit',
+    detail: 'Warm Australian daylight',
+    canvasBackground: '#f2eadc',
+    containerBgClass: 'bg-[#f2eadc]',
+    isDark: false,
+    shadowOpacity: 0.17,
+    shadowColor: '#3a2c1c',
+    exposure: 1.09,
+    ambientIntensity: 0.22,
+    hemiSky: '#fff8ea',
+    hemiGround: '#ad9c83',
+    hemiIntensity: 0.64,
+    keyColor: '#fff1d4',
+    keyIntensity: 2.05,
+    keyPosition: [2.4, 7.8, 2.2],
+    fillColor: '#e4f2fa',
+    fillIntensity: 0.58,
+    rimColor: '#ffe5bd',
+    rimIntensity: 0.4,
+  },
+}
+
+export const studioBackdropList: readonly StudioBackdropPreset[] = [
+  studioBackdropPresets.gallery,
+  studioBackdropPresets.slate,
+  studioBackdropPresets.daylight,
+]
+
+export interface MetalSurfaceMaps {
+  roughnessMap: CanvasTexture
+  bumpMap: CanvasTexture
+  dispose: () => void
+}
+
+function seededUnit(seed: number): number {
+  const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
+  return value - Math.floor(value)
+}
+
+export function createHandForgedMetalMaps(
+  seed = 19,
+  finish: MetalFinishId = 'polished'
+): MetalSurfaceMaps | null {
+  if (typeof document === 'undefined') return null
+
+  const size = 256
+  const roughCanvas = document.createElement('canvas')
+  roughCanvas.width = size
+  roughCanvas.height = size
+  const roughCtx = roughCanvas.getContext('2d')
+
+  const bumpCanvas = document.createElement('canvas')
+  bumpCanvas.width = size
+  bumpCanvas.height = size
+  const bumpCtx = bumpCanvas.getContext('2d')
+
+  if (!roughCtx || !bumpCtx) return null
+
+  roughCtx.fillStyle = finish === 'satin' ? 'rgb(232, 232, 232)' : 'rgb(218, 218, 218)'
+  roughCtx.fillRect(0, 0, size, size)
+
+  bumpCtx.fillStyle = 'rgb(128, 128, 128)'
+  bumpCtx.fillRect(0, 0, size, size)
+
+  if (finish === 'hammered') {
+    for (let index = 0; index < 88; index += 1) {
+      const x = seededUnit(seed + index * 3.71) * size
+      const y = seededUnit(seed + index * 7.19) * size
+      const rx = 12 + seededUnit(seed + index * 11.23) * 18
+      const ry = rx * (0.68 + seededUnit(seed + index * 5.47) * 0.52)
+      const angle = seededUnit(seed + index * 9.83) * Math.PI
+
+      bumpCtx.save()
+      bumpCtx.translate(x, y)
+      bumpCtx.rotate(angle)
+      bumpCtx.scale(1, ry / rx)
+      const dimple = bumpCtx.createRadialGradient(0, 0, 0, 0, 0, rx)
+      dimple.addColorStop(0, 'rgba(52, 52, 52, 0.55)')
+      dimple.addColorStop(0.68, 'rgba(132, 132, 132, 0.18)')
+      dimple.addColorStop(0.9, 'rgba(205, 205, 205, 0.42)')
+      dimple.addColorStop(1, 'rgba(128, 128, 128, 0)')
+      bumpCtx.fillStyle = dimple
+      bumpCtx.beginPath()
+      bumpCtx.arc(0, 0, rx, 0, Math.PI * 2)
+      bumpCtx.fill()
+      bumpCtx.restore()
+
+      const rGrad = roughCtx.createRadialGradient(x, y, 0, x, y, rx)
+      rGrad.addColorStop(0, 'rgba(186, 186, 186, 0.25)')
+      rGrad.addColorStop(1, 'rgba(225, 225, 225, 0)')
+      roughCtx.fillStyle = rGrad
+      roughCtx.fillRect(0, 0, size, size)
+    }
+  } else {
+    for (let index = 0; index < 42; index += 1) {
+      const x = seededUnit(seed + index * 3.17) * size
+      const y = seededUnit(seed + index * 7.31) * size
+      const radius = 18 + seededUnit(seed + index * 11.43) * 34
+      const bright = seededUnit(seed + index * 5.71) > 0.45
+
+      const rGrad = roughCtx.createRadialGradient(x, y, 0, x, y, radius)
+      rGrad.addColorStop(0, bright ? 'rgba(182, 182, 182, 0.22)' : 'rgba(248, 248, 248, 0.2)')
+      rGrad.addColorStop(1, 'rgba(218, 218, 218, 0)')
+      roughCtx.fillStyle = rGrad
+      roughCtx.fillRect(0, 0, size, size)
+
+      const bGrad = bumpCtx.createRadialGradient(x, y, 0, x, y, radius)
+      bGrad.addColorStop(0, bright ? 'rgba(154, 154, 154, 0.24)' : 'rgba(102, 102, 102, 0.24)')
+      bGrad.addColorStop(1, 'rgba(128, 128, 128, 0)')
+      bumpCtx.fillStyle = bGrad
+      bumpCtx.fillRect(0, 0, size, size)
+    }
+  }
+
+  const strokeCount = finish === 'satin' ? 320 : 140
+  roughCtx.lineCap = 'round'
+  bumpCtx.lineCap = 'round'
+  for (let index = 0; index < strokeCount; index += 1) {
+    const y = seededUnit(seed + 200 + index * 4.13) * size
+    const x = seededUnit(seed + 400 + index * 6.79) * size
+    const length =
+      finish === 'satin'
+        ? 44 + seededUnit(seed + 600 + index * 2.91) * 96
+        : 18 + seededUnit(seed + 600 + index * 2.91) * 58
+    const angle =
+      (seededUnit(seed + 800 + index * 8.17) - 0.5) * (finish === 'satin' ? 0.08 : 0.28)
+    const alpha =
+      (finish === 'satin' ? 0.08 : 0.04) + seededUnit(seed + 1000 + index * 1.37) * 0.09
+    const lighter = index % 2 === 0
+
+    roughCtx.strokeStyle = lighter
+      ? `rgba(250, 250, 250, ${alpha.toFixed(3)})`
+      : `rgba(165, 165, 165, ${alpha.toFixed(3)})`
+    roughCtx.lineWidth = finish === 'satin' ? 0.9 : 0.7 + (index % 3) * 0.35
+    roughCtx.beginPath()
+    roughCtx.moveTo(x, y)
+    roughCtx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length)
+    roughCtx.stroke()
+
+    bumpCtx.strokeStyle = lighter
+      ? `rgba(158, 158, 158, ${(alpha * 0.95).toFixed(3)})`
+      : `rgba(98, 98, 98, ${(alpha * 0.95).toFixed(3)})`
+    bumpCtx.lineWidth = finish === 'satin' ? 0.85 : 0.65 + (index % 2) * 0.35
+    bumpCtx.beginPath()
+    bumpCtx.moveTo(x, y)
+    bumpCtx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length)
+    bumpCtx.stroke()
+  }
+
+  const roughnessMap = new CanvasTexture(roughCanvas)
+  roughnessMap.wrapS = RepeatWrapping
+  roughnessMap.wrapT = RepeatWrapping
+  roughnessMap.repeat.set(finish === 'hammered' ? 4 : 3, finish === 'hammered' ? 2 : 3)
+  roughnessMap.minFilter = LinearFilter
+  roughnessMap.magFilter = LinearFilter
+  roughnessMap.needsUpdate = true
+
+  const bumpMap = new CanvasTexture(bumpCanvas)
+  bumpMap.wrapS = RepeatWrapping
+  bumpMap.wrapT = RepeatWrapping
+  bumpMap.repeat.set(finish === 'hammered' ? 4 : 3, finish === 'hammered' ? 2 : 3)
+  bumpMap.minFilter = LinearFilter
+  bumpMap.magFilter = LinearFilter
+  bumpMap.needsUpdate = true
+
+  return {
+    roughnessMap,
+    bumpMap,
+    dispose: () => {
+      roughnessMap.dispose()
+      bumpMap.dispose()
+    },
+  }
+}
+
+export interface StudioSurfaceMaps {
+  map: CanvasTexture
+  bumpMap: CanvasTexture
+  alphaMap: CanvasTexture
+  dispose: () => void
+}
+
+export function createStudioSurfaceTextures(backdrop: StudioBackdropId): StudioSurfaceMaps | null {
+  if (typeof document === 'undefined') return null
+
+  const size = 512
+  const colorCanvas = document.createElement('canvas')
+  colorCanvas.width = size
+  colorCanvas.height = size
+  const colorCtx = colorCanvas.getContext('2d')
+
+  const bumpCanvas = document.createElement('canvas')
+  bumpCanvas.width = size
+  bumpCanvas.height = size
+  const bumpCtx = bumpCanvas.getContext('2d')
+
+  const alphaCanvas = document.createElement('canvas')
+  alphaCanvas.width = size
+  alphaCanvas.height = size
+  const alphaCtx = alphaCanvas.getContext('2d')
+
+  if (!colorCtx || !bumpCtx || !alphaCtx) return null
+
+  const preset = studioBackdropPresets[backdrop]
+  colorCtx.fillStyle = preset.canvasBackground
+  colorCtx.fillRect(0, 0, size, size)
+
+  bumpCtx.fillStyle = 'rgb(128, 128, 128)'
+  bumpCtx.fillRect(0, 0, size, size)
+
+  const seed = backdrop === 'slate' ? 73 : backdrop === 'daylight' ? 41 : 17
+
+  for (let index = 0; index < 85; index += 1) {
+    const x = seededUnit(seed + index * 4.31) * size
+    const y = seededUnit(seed + index * 8.17) * size
+    const radius = 26 + seededUnit(seed + index * 6.53) * 84
+    const light = seededUnit(seed + index * 2.93) > 0.48
+
+    const grad = colorCtx.createRadialGradient(x, y, 0, x, y, radius)
+    if (backdrop === 'slate') {
+      grad.addColorStop(0, light ? 'rgba(54, 58, 66, 0.24)' : 'rgba(14, 15, 18, 0.28)')
+      grad.addColorStop(1, 'rgba(27, 29, 33, 0)')
+    } else if (backdrop === 'daylight') {
+      grad.addColorStop(0, light ? 'rgba(255, 250, 240, 0.34)' : 'rgba(216, 200, 176, 0.24)')
+      grad.addColorStop(1, 'rgba(242, 234, 220, 0)')
+    } else {
+      grad.addColorStop(0, light ? 'rgba(252, 249, 244, 0.34)' : 'rgba(206, 198, 186, 0.22)')
+      grad.addColorStop(1, 'rgba(235, 230, 221, 0)')
+    }
+    colorCtx.fillStyle = grad
+    colorCtx.fillRect(0, 0, size, size)
+
+    const bGrad = bumpCtx.createRadialGradient(x, y, 0, x, y, radius * 0.7)
+    bGrad.addColorStop(0, light ? 'rgba(168, 168, 168, 0.28)' : 'rgba(92, 92, 92, 0.28)')
+    bGrad.addColorStop(1, 'rgba(128, 128, 128, 0)')
+    bumpCtx.fillStyle = bGrad
+    bumpCtx.fillRect(0, 0, size, size)
+  }
+
+  colorCtx.lineCap = 'round'
+  for (let index = 0; index < 16; index += 1) {
+    const startX = seededUnit(seed + 300 + index * 5.7) * size
+    const startY = seededUnit(seed + 400 + index * 3.1) * size
+    const cpX = startX + (seededUnit(seed + 500 + index * 7.3) - 0.5) * 180
+    const cpY = startY + (seededUnit(seed + 600 + index * 2.7) - 0.5) * 140
+    const endX = startX + (seededUnit(seed + 700 + index * 4.9) - 0.5) * 260
+    const endY = startY + (seededUnit(seed + 800 + index * 6.1) - 0.5) * 180
+
+    colorCtx.strokeStyle =
+      backdrop === 'slate'
+        ? 'rgba(72, 78, 88, 0.14)'
+        : backdrop === 'daylight'
+          ? 'rgba(196, 179, 152, 0.14)'
+          : 'rgba(182, 175, 166, 0.16)'
+    colorCtx.lineWidth = 1.2 + (index % 3) * 1.1
+    colorCtx.beginPath()
+    colorCtx.moveTo(startX, startY)
+    colorCtx.quadraticCurveTo(cpX, cpY, endX, endY)
+    colorCtx.stroke()
+  }
+
+  for (let index = 0; index < 420; index += 1) {
+    const x = seededUnit(seed + 1200 + index * 3.73) * size
+    const y = seededUnit(seed + 1800 + index * 5.19) * size
+    const r = 0.7 + seededUnit(seed + 2400 + index * 1.91) * 1.6
+    const light = index % 3 === 0
+
+    colorCtx.fillStyle =
+      backdrop === 'slate'
+        ? light
+          ? 'rgba(118, 126, 138, 0.14)'
+          : 'rgba(10, 11, 14, 0.24)'
+        : light
+          ? 'rgba(255, 255, 255, 0.22)'
+          : 'rgba(155, 145, 132, 0.14)'
+    colorCtx.beginPath()
+    colorCtx.arc(x, y, r, 0, Math.PI * 2)
+    colorCtx.fill()
+
+    bumpCtx.fillStyle = light ? 'rgba(176, 176, 176, 0.35)' : 'rgba(84, 84, 84, 0.35)'
+    bumpCtx.beginPath()
+    bumpCtx.arc(x, y, r * 1.15, 0, Math.PI * 2)
+    bumpCtx.fill()
+  }
+
+  const alphaGrad = alphaCtx.createRadialGradient(
+    size * 0.5,
+    size * 0.5,
+    size * 0.14,
+    size * 0.5,
+    size * 0.5,
+    size * 0.49
+  )
+  alphaGrad.addColorStop(0, 'rgb(255, 255, 255)')
+  alphaGrad.addColorStop(0.58, 'rgb(220, 220, 220)')
+  alphaGrad.addColorStop(0.84, 'rgb(70, 70, 70)')
+  alphaGrad.addColorStop(1, 'rgb(0, 0, 0)')
+  alphaCtx.fillStyle = alphaGrad
+  alphaCtx.fillRect(0, 0, size, size)
+
+  const map = new CanvasTexture(colorCanvas)
+  map.colorSpace = SRGBColorSpace
+  map.minFilter = LinearFilter
+  map.magFilter = LinearFilter
+  map.needsUpdate = true
+
+  const bumpMap = new CanvasTexture(bumpCanvas)
+  bumpMap.minFilter = LinearFilter
+  bumpMap.magFilter = LinearFilter
+  bumpMap.needsUpdate = true
+
+  const alphaMap = new CanvasTexture(alphaCanvas)
+  alphaMap.minFilter = LinearFilter
+  alphaMap.magFilter = LinearFilter
+  alphaMap.needsUpdate = true
+
+  return {
+    map,
+    bumpMap,
+    alphaMap,
+    dispose: () => {
+      map.dispose()
+      bumpMap.dispose()
+      alphaMap.dispose()
+    },
+  }
+}
+
+const hallmarkLabels: Record<RingConfig['metal'], string> = {
+  'sterling-silver': '925  ·  GOOD OPAL',
+  '9ct-gold': '375  ·  GOOD OPAL',
+  '14k-gold': '14K  ·  GOOD OPAL',
+  '18k-gold': '18K  ·  GOOD OPAL',
+  'white-gold': '750 WG  ·  GOOD OPAL',
+  'rose-gold': '14K RG  ·  GOOD OPAL',
+  platinum: 'PT950  ·  GOOD OPAL',
+}
+
+export function createHallmarkTexture(metal: RingConfig['metal']): CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 96
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.font = '600 32px Georgia, serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'
+  ctx.fillText(hallmarkLabels[metal], canvas.width / 2, canvas.height / 2 + 2)
+  ctx.fillStyle = 'rgba(18, 16, 14, 0.62)'
+  ctx.fillText(hallmarkLabels[metal], canvas.width / 2, canvas.height / 2)
+
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.minFilter = LinearFilter
+  texture.magFilter = LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
+const fallbackPalettes: Record<
+  RingConfig['stone'],
+  { base: string; body: string; flashes: readonly string[] }
+> = {
+  'blue-green': {
+    base: '#cce7de',
+    body: '#3da9aa',
+    flashes: ['#1ad8ee', '#3ff094', '#396bff', '#ffd34f'],
+  },
+  sunset: {
+    base: '#eadbcf',
+    body: '#d08d7b',
+    flashes: ['#ff4b48', '#ffae33', '#f5ef58', '#52dfb0', '#8c79ff'],
+  },
+  lightning: {
+    base: '#122233',
+    body: '#091522',
+    flashes: ['#12d9f2', '#3ef28c', '#3c5cff', '#ff4f8b', '#ffcb42'],
+  },
+  crystal: {
+    base: '#e5ece7',
+    body: '#b4d6d1',
+    flashes: ['#5ee0ff', '#6ef0a4', '#ffd85a', '#ff798d', '#a98dff'],
+  },
+}
+
+export function createRealisticOpalCanvasTexture(
+  stone: RingConfig['stone'],
+  selectedOpal?: BuilderOpal
+): CanvasTexture {
+  const palette = fallbackPalettes[stone]
+  const seed = selectedOpal?.visual.patternSeed ?? 19
+  const bodyColour = selectedOpal?.visual.bodyColour ?? palette.body
+  const flashColours = selectedOpal?.visual.flashColours ?? palette.flashes
+
+  const body = new Color(bodyColour)
+  const deepBody = body.clone().multiplyScalar(0.68).getStyle()
+  const luminousCore = body.clone().lerp(new Color('#edf5f2'), 0.36).getStyle()
+
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 512
+  const context = canvas.getContext('2d')
+
+  if (!context) return new CanvasTexture(canvas)
+
+  const baseGradient = context.createRadialGradient(232, 218, 28, 256, 256, 320)
+  baseGradient.addColorStop(0, luminousCore)
+  baseGradient.addColorStop(0.58, bodyColour)
+  baseGradient.addColorStop(1, deepBody)
+  context.fillStyle = baseGradient
+  context.fillRect(0, 0, 512, 512)
+
+  for (let index = 0; index < 14; index += 1) {
+    const x = (0.12 + seededUnit(seed + index * 5.13) * 0.76) * 512
+    const y = (0.12 + seededUnit(seed + index * 9.27) * 0.76) * 512
+    const rx = (0.12 + seededUnit(seed + index * 13.7) * 0.2) * 512
+    const ry = rx * (0.55 + seededUnit(seed + index * 3.91) * 0.7)
+    const angle = seededUnit(seed + index * 17.3) * Math.PI
+    const colour = flashColours[(index + seed) % flashColours.length] ?? flashColours[0]
+
+    context.save()
+    context.translate(x, y)
+    context.rotate(angle)
+    context.scale(1, ry / rx)
+    const grad = context.createRadialGradient(0, 0, 0, 0, 0, rx)
+    grad.addColorStop(0, `${colour}d8`)
+    grad.addColorStop(0.42, `${colour}78`)
+    grad.addColorStop(1, `${colour}00`)
+    context.fillStyle = grad
+    context.beginPath()
+    context.arc(0, 0, rx, 0, Math.PI * 2)
+    context.fill()
+    context.restore()
+  }
+
+  context.globalCompositeOperation = 'screen'
+  for (let index = 0; index < 36; index += 1) {
+    const cx = (0.08 + seededUnit(seed + 100 + index * 6.41) * 0.84) * 512
+    const cy = (0.08 + seededUnit(seed + 200 + index * 8.19) * 0.84) * 512
+    const radius = 12 + seededUnit(seed + 300 + index * 4.73) * 34
+    const sides = 4 + (index % 3)
+    const rotation = seededUnit(seed + 400 + index * 11.1) * Math.PI * 2
+    const colour = flashColours[(index * 2 + seed) % flashColours.length] ?? flashColours[0]
+
+    context.save()
+    context.translate(cx, cy)
+    context.rotate(rotation)
+    const cellGrad = context.createLinearGradient(-radius, -radius, radius, radius)
+    cellGrad.addColorStop(0, `${colour}aa`)
+    cellGrad.addColorStop(0.55, `${colour}44`)
+    cellGrad.addColorStop(1, `${colour}00`)
+    context.fillStyle = cellGrad
+    context.beginPath()
+    for (let vertex = 0; vertex < sides; vertex += 1) {
+      const a = (vertex / sides) * Math.PI * 2
+      const jitter = 0.72 + seededUnit(seed + index * 31 + vertex * 7) * 0.45
+      const px = Math.cos(a) * radius * jitter
+      const py = Math.sin(a) * radius * jitter * 0.72
+      if (vertex === 0) context.moveTo(px, py)
+      else context.lineTo(px, py)
+    }
+    context.closePath()
+    context.fill()
+    context.restore()
+  }
+
+  for (let index = 0; index < 64; index += 1) {
+    const x = (0.06 + seededUnit(seed + 500 + index * 7.11) * 0.88) * 512
+    const y = (0.06 + seededUnit(seed + 700 + index * 3.77) * 0.88) * 512
+    const rx = 2.5 + seededUnit(seed + 900 + index * 5.29) * 7.5
+    const ry = 1.5 + seededUnit(seed + 1100 + index * 2.63) * 4.5
+    const angle = seededUnit(seed + 1300 + index * 9.4) * Math.PI
+    const colour = flashColours[(index + seed) % flashColours.length] ?? flashColours[0]
+
+    context.fillStyle = index % 4 === 0 ? '#ffffffbb' : `${colour}c4`
+    context.beginPath()
+    context.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  context.globalCompositeOperation = 'soft-light'
+  const veil = context.createRadialGradient(210, 190, 12, 256, 256, 265)
+  veil.addColorStop(0, 'rgba(255, 255, 255, 0.35)')
+  veil.addColorStop(0.7, 'rgba(235, 245, 242, 0.08)')
+  veil.addColorStop(1, 'rgba(10, 20, 30, 0.28)')
+  context.fillStyle = veil
+  context.fillRect(0, 0, 512, 512)
+
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  texture.repeat.set(1.06, 1.06)
+  texture.needsUpdate = true
+  return texture
+}

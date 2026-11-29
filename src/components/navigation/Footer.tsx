@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { Mail } from 'lucide-react'
+import { AustralianOriginIcon } from '@/components/icons/OpalIcons'
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 import { CookieSettingsLink } from '@/components/layout/CookieConsent'
 import { PUBLIC_CONTACT_EMAIL, SOCIAL_PROFILES } from '@/lib/constants/social'
@@ -70,7 +72,8 @@ export function Footer() {
 
       <div className="mt-9 flex flex-col gap-x-6 gap-y-3 border-t border-rule pt-5 text-[12.5px] text-ink-3 md:flex-row md:flex-wrap md:items-center">
         <div className="flex flex-wrap gap-x-5">
-          <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className={smallLinkClass}>
+          <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className={`${smallLinkClass} gap-1.5`}>
+            <Mail aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
             {PUBLIC_CONTACT_EMAIL}
           </a>
           {SOCIAL_PROFILES.map((profile) => (
@@ -93,7 +96,12 @@ export function Footer() {
             </li>
           ))}
         </ul>
-        <p className="w-full">© {new Date().getFullYear()} The Good Opal Co · Australian opal that doesn&apos;t cost the earth.</p>
+        <p className="inline-flex w-full items-center gap-1.5">
+          <AustralianOriginIcon className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <span>
+            © {new Date().getFullYear()} The Good Opal Co · Australian opal that doesn&apos;t cost the earth.
+          </span>
+        </p>
       </div>
     </footer>
   )

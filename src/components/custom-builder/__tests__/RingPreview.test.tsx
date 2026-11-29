@@ -123,4 +123,35 @@ describe('RingPreview sold-design comparison', () => {
     rerender(<RingPreview {...props} config={{ ...props.config, size: 8 }} />)
     expect(screen.getByText('Maker-approved model')).not.toBeNull()
   })
+
+  test('switches studio lighting, toggles light sweep, and opens the on-finger proportion guide', () => {
+    const style = ringStyles[0]!
+    render(
+      <RingPreview
+        config={{ ...defaultRingConfig, size: 7 }}
+        description="Gemini ring concept"
+        reference={{ image: style.referenceImage, name: style.referenceName }}
+        renderModel={proceduralModel}
+        selectedOpal={makerOpal}
+      />
+    )
+
+    const slateButton = screen.getByRole('button', { name: 'Dark slate lighting' })
+    expect(slateButton.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(slateButton)
+    expect(slateButton.getAttribute('aria-pressed')).toBe('true')
+
+    const lightSweepButton = screen.getByRole('button', {
+      name: 'Inspect play-of-colour light angle',
+    })
+    fireEvent.click(lightSweepButton)
+    const slider = screen.getByRole('slider', { name: 'Studio light sweep angle' })
+    fireEvent.change(slider, { target: { value: '30' } })
+    expect(screen.getByText('30°')).not.toBeNull()
+
+    const scaleButton = screen.getByRole('button', { name: 'Toggle on-finger proportion guide' })
+    fireEvent.click(scaleButton)
+    expect(screen.getByRole('region', { name: 'On-finger proportion guide' })).not.toBeNull()
+    expect(screen.getByText(/US 7 · AU N½/)).not.toBeNull()
+  })
 })
