@@ -22,7 +22,7 @@ export function OrderConfirmationEmail({ order, baseUrl, supportEmail, requiresI
       supportEmail={supportEmail}
     >
       <HeroPiece piece={order.items[0]} baseUrl={baseUrl} />
-      <Heading>{firstName ? `Thank you, ${firstName}.` : 'Thank you.'}</Heading>
+      <Heading>{firstName ? `Thank you, ${firstName}` : 'Thank you'}</Heading>
       <Text>
         {requiresInventoryReview
           ? 'Your payment has gone through. Before we pack anything, we are checking that every piece is still available. We will email you if anything needs attention.'

@@ -1,5 +1,5 @@
-import { EmailButton, EmailFrame, Heading, Lines, Subheading, Text, TextLink, addressLines, aud, emailSans } from './email-frame'
-import { OrderFacts, OrderSummary, type EmailOrder } from './order-parts'
+import { EmailButton, EmailFrame, Heading, Lines, Subheading, Text, TextLink, addressLines, aud, emailColors, emailSans } from './email-frame'
+import { OrderFacts, OrderSummary, pieceCountOf, type EmailOrder } from './order-parts'
 
 interface OwnerOrderEmailProps {
   order: EmailOrder
@@ -10,7 +10,7 @@ interface OwnerOrderEmailProps {
 }
 
 export function OwnerOrderEmail({ order, adminUrl, baseUrl, requiresInventoryReview, labelAttached }: OwnerOrderEmailProps) {
-  const pieceCount = order.items.reduce((sum, item) => sum + item.quantity, 0)
+  const pieceCount = pieceCountOf(order)
   return (
     <EmailFrame
       preview={`${order.customer.name} paid ${aud(order.total)} for ${pieceCount === 1 ? order.items[0]?.name ?? '1 piece' : `${pieceCount} pieces`}.`}
@@ -19,7 +19,7 @@ export function OwnerOrderEmail({ order, adminUrl, baseUrl, requiresInventoryRev
       forOwner
     >
       {requiresInventoryReview ? (
-        <p style={{ border: '1px solid #a8321f', borderRadius: '2px', color: '#a8321f', fontFamily: emailSans, fontSize: '15px', fontWeight: 600, lineHeight: 1.5, margin: '0 0 24px', padding: '12px 16px' }}>
+        <p className="gop-alert" style={{ border: `1px solid ${emailColors.alert}`, borderRadius: '2px', color: emailColors.alert, fontFamily: emailSans, fontSize: '15px', fontWeight: 600, lineHeight: 1.5, margin: '0 0 24px', padding: '12px 16px' }}>
           Inventory review required: check stock before packing this order.
         </p>
       ) : null}

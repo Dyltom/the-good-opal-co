@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react'
 import type { Payload, PayloadRequest } from 'payload'
 import { Resend } from 'resend'
-import { formatEmailDate } from '../emails/email-frame.tsx'
-import { GiftVoucherEmail, GiftVoucherPurchaseEmail } from '../emails/gift-voucher.tsx'
+import { aud, firstNameOf, formatEmailDate } from '../emails/email-frame.tsx'
+import { GiftVoucherEmail, GiftVoucherPurchaseEmail, VoucherCard } from '../emails/gift-voucher.tsx'
 import { OwnerNoticeEmail } from '../emails/owner-notice.tsx'
+import { paymentLabel } from './orders/order-email.ts'
 import type { GiftVoucher } from '../types/payload-types.ts'
 
 type EmailRequest = Partial<PayloadRequest>
@@ -79,7 +80,7 @@ export async function sendGiftVoucherEmail(
 function ownerVoucherEmailText(voucher: GiftVoucher): string {
   return [
     `New gift voucher sold: ${voucher.code}`,
-    `Value paid: $${voucher.initialValue.toFixed(2)} AUD`,
+    `Value paid: ${aud(voucher.initialValue)} AUD`,
     `Valid until: ${formatEmailDate(voucher.expiresAt)}`,
     '',
     `From: ${voucher.purchaserName ?? ''} <${voucher.purchaserEmail ?? ''}>`,
@@ -94,14 +95,26 @@ function voucherAdminUrl(voucher: GiftVoucher): string {
   return `${baseUrl()}/admin/collections/gift-vouchers/${voucher.id}`
 }
 
+export function voucherReceiptNumber(voucher: Pick<GiftVoucher, 'id'>): string {
+  return `GV-${String(voucher.id).padStart(5, '0')}`
+}
+
 export function ownerVoucherEmail(voucher: GiftVoucher): ReactElement {
-  const value = `$${voucher.initialValue.toFixed(2)} AUD`
+  const value = `${aud(voucher.initialValue)} AUD`
   const buyer = voucher.purchaserName || voucher.purchaserEmail || 'Someone'
   return OwnerNoticeEmail({
     preview: `${buyer} bought a ${value} gift voucher.`,
-    heading: `A ${value} gift voucher sold`,
+    heading: `Gift voucher sold, ${aud(voucher.initialValue)}`,
     paragraphs: [`${buyer} bought gift voucher ${voucher.code}. It has been emailed to ${voucherDeliveryEmail(voucher) ?? 'them'}.`],
+    children: VoucherCard({
+      amount: voucher.initialValue,
+      expiresAt: voucher.expiresAt,
+      baseUrl: baseUrl(),
+      code: voucher.code,
+      forName: firstNameOf(voucher.recipientName) || undefined,
+    }),
     facts: [
+      ['Receipt number', voucherReceiptNumber(voucher)],
       ['Code', voucher.code],
       ['Value paid', value],
       ['Valid until', formatEmailDate(voucher.expiresAt)],
@@ -141,6 +154,10 @@ export async function sendGiftVoucherPurchaseEmails(payload: Payload, voucherId:
             expiresAt: voucher.expiresAt,
             sentTo,
             recipientName: voucher.recipientName ?? undefined,
+            message: voucher.message ?? undefined,
+            paidWith: paymentLabel('stripe'),
+            paidOn: formatEmailDate(voucher.createdAt),
+            reference: voucherReceiptNumber(voucher),
             baseUrl: baseUrl(),
             supportEmail: process.env['CONTACT_EMAIL'] ?? '',
           }) as ReactElement,

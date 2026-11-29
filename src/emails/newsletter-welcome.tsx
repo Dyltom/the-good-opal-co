@@ -1,5 +1,5 @@
 import { WELCOME_OFFER, type WelcomeCode } from '@/lib/welcome-offer'
-import { CodeBox, EmailButton, EmailFrame, Heading, Text, TextLink, formatEmailDate } from './email-frame'
+import { CodeBox, EmailButton, EmailFrame, Heading, Text, TextLink, firstNameOf, formatEmailDate } from './email-frame'
 
 interface NewsletterWelcomeEmailProps {
   name?: string
@@ -11,7 +11,7 @@ interface NewsletterWelcomeEmailProps {
 }
 
 export function NewsletterWelcomeEmail({ name, unsubscribeUrl, shopUrl, baseUrl, supportEmail, welcomeCode }: NewsletterWelcomeEmailProps) {
-  const firstName = name?.trim().split(/\s+/)[0]
+  const firstName = firstNameOf(name)
 
   return (
     <EmailFrame
@@ -24,15 +24,15 @@ export function NewsletterWelcomeEmail({ name, unsubscribeUrl, shopUrl, baseUrl,
         </>
       }
     >
-      <Heading>{firstName ? `Thanks, ${firstName}.` : 'Thanks for joining.'}</Heading>
+      <Heading>{firstName ? `Thank you, ${firstName}` : 'Thank you for joining'}</Heading>
       <Text>
-        We will email you when new opals and pieces are ready, and when we run a sale. That is usually once a month, never more than
-        a few times.
+        We will email you when new opals and pieces are ready, and when we run a sale. That is usually once a month, and a few times
+        a month at most.
       </Text>
       {welcomeCode ? (
         <CodeBox label={`Your welcome code, ${WELCOME_OFFER.percentOff}% off one order`} code={welcomeCode.code}>
           Enter it under &quot;Add promotion code&quot; at checkout. Use it once by {formatEmailDate(welcomeCode.expiresAt.toISOString())}. It
-          can&apos;t be combined with sale prices or gift vouchers, and it doesn&apos;t apply to custom jewellery deposits.
+          cannot be combined with sale prices or gift vouchers, and it does not apply to custom jewellery deposits.
         </CodeBox>
       ) : null}
       <EmailButton href={shopUrl}>See what is in the shop</EmailButton>

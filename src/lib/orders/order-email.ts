@@ -1,5 +1,7 @@
+import type { Payload } from 'payload'
 import { formatEmailDate } from '@/emails/email-frame'
 import type { EmailOrder } from '@/emails/order-parts'
+import { withCardImages } from '@/lib/email-images'
 import type { Order } from '@/types/payload-types'
 
 export function appBaseUrl(): string {
@@ -10,10 +12,10 @@ export function adminOrderUrl(order: Pick<Order, 'id'>): string {
   return `${appBaseUrl()}/admin/collections/orders/${order.id}`
 }
 
-function paymentMethod(order: Order): string | undefined {
-  if (order.paymentMethod) return order.paymentMethod
-  if (order.source === 'paypal') return 'PayPal'
-  return order.source === 'stripe' ? 'Stripe' : undefined
+export function paymentLabel(source: string, stored?: string | null): string | undefined {
+  if (source === 'paypal') return 'PayPal'
+  if (source === 'stripe') return stored || 'Card'
+  return stored || undefined
 }
 
 export function toEmailOrder(order: Order): EmailOrder {
@@ -41,8 +43,13 @@ export function toEmailOrder(order: Order): EmailOrder {
       : Math.max(0, Math.round((order.subtotal + shipping - order.total) * 100) / 100) || undefined,
     total: order.total,
     currency: order.currency ?? 'AUD',
-    paymentMethod: paymentMethod(order),
+    paymentMethod: paymentLabel(order.source, order.paymentMethod),
     shippingAddress: order.shippingAddress,
     notes: order.notes ?? undefined,
   }
+}
+
+export async function toEmailOrderWithCardImages(payload: Pick<Payload, 'find'>, order: Order): Promise<EmailOrder> {
+  const emailOrder = toEmailOrder(order)
+  return { ...emailOrder, items: await withCardImages(payload, emailOrder.items) }
 }

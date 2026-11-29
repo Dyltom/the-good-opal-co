@@ -8,6 +8,7 @@ export const emailColors = {
   muted: '#544c42',
   rule: '#ddd6ca',
   strongRule: '#c9c0b2',
+  alert: '#a8321f',
 } as const
 
 const darkColors = {
@@ -16,11 +17,32 @@ const darkColors = {
   ink: '#f1ece4',
   muted: '#c3b9ab',
   rule: '#3b352c',
+  alert: '#f0a08f',
 } as const
 
 export const emailSans = "'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif"
 export const emailSerif = "'Bodoni Moda', Didot, 'Bodoni 72', Georgia, 'Times New Roman', serif"
-const emailMono = "Menlo, Consolas, 'Courier New', monospace"
+export const emailMono = "Menlo, Consolas, 'Courier New', monospace"
+
+const darkModeDeclarations = [
+  ['.gop-page', `background-color: ${darkColors.page}`],
+  ['.gop-plinth', `background-color: ${darkColors.plinth}`],
+  ['.gop-ink', `color: ${darkColors.ink}`],
+  ['.gop-muted', `color: ${darkColors.muted}`],
+  ['.gop-rule', `border-color: ${darkColors.rule}`],
+  ['.gop-step-on', `border-color: ${darkColors.ink}`],
+  ['.gop-alert', `border-color: ${darkColors.alert} !important; color: ${darkColors.alert}`],
+  ['.gop-btn', `background-color: ${darkColors.ink}`],
+  ['.gop-btn a', `color: ${darkColors.page}`],
+] as const
+
+function darkModeRules(scopes: readonly string[]): string {
+  return darkModeDeclarations
+    .map(([selector, declaration]) => `  ${scopes.map((scope) => `${scope}${selector}`).join(', ')} { ${declaration} !important; }`)
+    .join('\n')
+}
+
+const fontsHref = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600&display=swap'
 
 const frameCss = `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
@@ -31,18 +53,15 @@ a { text-decoration-thickness: 1px; text-underline-offset: 2px; }
   .gop-pad { padding-left: 20px !important; padding-right: 20px !important; }
   .gop-h1 { font-size: 27px !important; }
   .gop-photo { width: 96px !important; }
-  .gop-hero { width: 200px !important; }
+  .gop-hero { width: 220px !important; }
+  .gop-voucher-photo { width: 112px !important; }
+  .gop-voucher-text { padding: 18px 16px !important; }
+  .gop-voucher-amount { font-size: 34px !important; }
 }
 @media (prefers-color-scheme: dark) {
-  .gop-page { background-color: ${darkColors.page} !important; }
-  .gop-plinth { background-color: ${darkColors.plinth} !important; }
-  .gop-ink { color: ${darkColors.ink} !important; }
-  .gop-muted { color: ${darkColors.muted} !important; }
-  .gop-rule { border-color: ${darkColors.rule} !important; }
-  .gop-step-on { border-color: ${darkColors.ink} !important; }
-  .gop-btn { background-color: ${darkColors.ink} !important; }
-  .gop-btn a { color: ${darkColors.page} !important; }
+${darkModeRules([''])}
 }
+${darkModeRules(['[data-ogsc] ', '[data-ogsb] '])}
 `
 
 const table = { border: 0, cellPadding: 0, cellSpacing: 0, role: 'presentation' } as const
@@ -124,20 +143,17 @@ export function EmailButton({ href, children, label }: { href: string; children:
     <table {...table} style={{ margin: '28px 0' }}>
       <tbody>
         <tr>
-          <td className="gop-btn" align="center" style={{ backgroundColor: emailColors.ink, borderRadius: '2px' }}>
+          <td className="gop-btn" align="center" style={{ backgroundColor: emailColors.ink, borderRadius: '2px', padding: '14px 28px' }}>
             <a
               href={href}
               aria-label={label}
               style={{
-                border: `1px solid ${emailColors.ink}`,
-                borderRadius: '2px',
                 color: emailColors.page,
-                display: 'inline-block',
+                display: 'block',
                 fontFamily: emailSans,
                 fontSize: '16px',
                 fontWeight: 500,
                 lineHeight: '20px',
-                padding: '14px 28px',
                 textDecoration: 'none',
               }}
             >
@@ -150,8 +166,32 @@ export function EmailButton({ href, children, label }: { href: string; children:
   )
 }
 
+export function LinkFallback({ href }: { href: string }) {
+  return (
+    <Text small style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+      If the button does not work, copy this link into your browser: <TextLink href={href}>{href}</TextLink>
+    </Text>
+  )
+}
+
 export function Rule({ spacing = 28 }: { spacing?: number }) {
-  return <div className="gop-rule" style={{ borderTop: `1px solid ${emailColors.rule}`, fontSize: 0, lineHeight: 0, margin: `${spacing}px 0` }}>&nbsp;</div>
+  return (
+    <table {...table} width="100%">
+      <tbody>
+        <tr>
+          <td style={{ padding: `${spacing}px 0` }}>
+            <table {...table} width="100%">
+              <tbody>
+                <tr>
+                  <td className="gop-rule" style={{ borderTop: `1px solid ${emailColors.rule}`, fontSize: 0, height: 0, lineHeight: 0 }}>&nbsp;</td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  )
 }
 
 export function Facts({ rows }: { rows: (readonly [string, ReactNode] | null | false | undefined)[] }) {
@@ -269,19 +309,19 @@ export function HeroPiece({ piece, baseUrl }: { piece: EmailPiece | undefined; b
       className="gop-hero"
       src={image}
       alt={piece.name}
-      width="240"
-      style={{ display: 'block', height: 'auto', margin: '0 auto', width: '240px' }}
+      width="260"
+      style={{ display: 'block', height: 'auto', margin: '0 auto', width: '260px' }}
     />
   )
   return (
-    <table {...table} width="100%" style={{ margin: '0 0 32px' }}>
+    <table {...table} width="100%" style={{ margin: '4px 0 32px' }}>
       <tbody>
         <tr>
-          <td className="gop-plinth" align="center" style={{ backgroundColor: emailColors.plinth, padding: '32px 24px 22px' }}>
+          <td align="center">
             {piece.href ? <a href={piece.href}>{photo}</a> : photo}
             <p
               className="gop-muted"
-              style={{ color: emailColors.muted, fontFamily: emailSerif, fontSize: '16px', fontStyle: 'italic', lineHeight: 1.4, margin: '16px 0 0', textAlign: 'center' }}
+              style={{ color: emailColors.muted, fontFamily: emailSerif, fontSize: '16px', fontStyle: 'italic', lineHeight: 1.4, margin: '14px 0 0', textAlign: 'center' }}
             >
               {piece.name}
             </p>
@@ -460,6 +500,7 @@ export function EmailFrame({ preview, baseUrl, supportEmail, footnote, forOwner 
         <meta name="x-apple-disable-message-reformatting" />
         <meta name="color-scheme" content="light dark" />
         <meta name="supported-color-schemes" content="light dark" />
+        <link href={fontsHref} rel="stylesheet" />
         <style dangerouslySetInnerHTML={{ __html: frameCss }} />
       </head>
       <body className="gop-page" style={{ backgroundColor: emailColors.page, margin: 0, padding: 0 }}>

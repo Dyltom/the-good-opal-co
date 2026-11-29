@@ -10,7 +10,7 @@ import { reservationMatchesCheckoutItems } from '@/lib/inventory-reservations'
 import { buildMyPostCsv, isLabelReady } from '@/lib/mypost-labels'
 import { subscribeCheckoutBuyer } from '@/lib/newsletter/checkout-buyer'
 import { getPayload } from '@/lib/payload'
-import { adminOrderUrl, appBaseUrl, toEmailOrder } from '@/lib/orders/order-email'
+import { adminOrderUrl, appBaseUrl, toEmailOrderWithCardImages } from '@/lib/orders/order-email'
 import type { Order } from '@/types/payload-types'
 
 export interface PaidCheckoutItem {
@@ -61,13 +61,14 @@ function generateOrderNumber(): string {
 export async function sendOrderConfirmation(order: Order): Promise<void> {
   if (order.confirmationEmailSentAt) return
 
+  const payload = await getPayload()
   const { error } = await new Resend(process.env['RESEND_API_KEY']).emails.send(
     {
       from: process.env['EMAIL_FROM'] ?? '',
       to: order.customer.email,
       subject: `Order confirmation - ${order.orderNumber}`,
       react: OrderConfirmationEmail({
-        order: toEmailOrder(order),
+        order: await toEmailOrderWithCardImages(payload, order),
         baseUrl: appBaseUrl(),
         supportEmail: process.env['CONTACT_EMAIL'] ?? '',
         requiresInventoryReview: order.status === 'pending',
@@ -76,7 +77,6 @@ export async function sendOrderConfirmation(order: Order): Promise<void> {
     { idempotencyKey: `order-confirmation/${order.id}` }
   )
 
-  const payload = await getPayload()
   if (error) {
     await payload.update({
       collection: 'orders',
@@ -144,6 +144,7 @@ function ownerOrderEmailText(order: Order): string {
 export async function sendOwnerOrderNotification(order: Order): Promise<void> {
   if (order.inventoryAlertSentAt) return
 
+  const payload = await getPayload()
   const { error } = await new Resend(process.env['RESEND_API_KEY']).emails.send(
     {
       from: process.env['EMAIL_FROM'] ?? '',
@@ -152,7 +153,7 @@ export async function sendOwnerOrderNotification(order: Order): Promise<void> {
       subject: `${order.status === 'pending' ? 'Inventory review required' : 'New order'} - ${order.orderNumber}`,
       text: ownerOrderEmailText(order),
       react: OwnerOrderEmail({
-        order: toEmailOrder(order),
+        order: await toEmailOrderWithCardImages(payload, order),
         adminUrl: adminOrderUrl(order),
         baseUrl: appBaseUrl(),
         requiresInventoryReview: order.status === 'pending',
@@ -172,7 +173,6 @@ export async function sendOwnerOrderNotification(order: Order): Promise<void> {
     { idempotencyKey: `owner-order/${order.id}` }
   )
 
-  const payload = await getPayload()
   if (error) {
     await payload.update({
       collection: 'orders',

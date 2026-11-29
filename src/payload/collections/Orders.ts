@@ -533,7 +533,7 @@ export const Orders: CollectionConfig = {
         }
 
         try {
-          await sendShipmentNotification(order)
+          await sendShipmentNotification(order, req.payload)
           await req.payload.update({
             collection: 'orders',
             id: order.id,

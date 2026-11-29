@@ -26,7 +26,7 @@ describe('CustomQuoteEmail', () => {
     expect(html).toContain('Valid until <strong>31 July 2026</strong>')
     expect(html.match(new RegExp(`href="${quoteUrl}"`, 'g'))).toHaveLength(2)
     expect(html).toContain('aria-label="Review custom quote QUOTE-ABC123-R2"')
-    expect(html).toContain('Opening the quote does not accept it or take payment')
+    expect(html).toContain('nothing is accepted or charged until you choose to go ahead')
     expect(html).toContain('href="mailto:hello@goodopalco.com"')
   })
 

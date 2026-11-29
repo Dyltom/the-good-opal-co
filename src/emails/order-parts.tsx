@@ -24,6 +24,10 @@ export interface EmailOrder {
   notes?: string | undefined
 }
 
+export function pieceCountOf(order: EmailOrder): number {
+  return order.items.reduce((sum, item) => sum + item.quantity, 0)
+}
+
 export function OrderSummary({ order, baseUrl }: { order: EmailOrder; baseUrl: string }) {
   return (
     <>

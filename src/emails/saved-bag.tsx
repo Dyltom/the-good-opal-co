@@ -1,4 +1,5 @@
 import { ACCEPTED_PAYMENT_METHODS } from '@/lib/constants/payment'
+import { EXTRA_COVER_INCLUDED, SIGNATURE_REQUIRED_OVER } from '@/lib/constants/shipping'
 import { EmailButton, EmailFrame, Heading, PieceList, Subheading, Text, TextLink } from './email-frame'
 
 export interface SavedBagLine {
@@ -51,12 +52,12 @@ export function SavedBagEmail({ lines, baseUrl, supportEmail, unsubscribeUrl }: 
 
       <EmailButton href={`${baseUrl}/cart`}>Return to your bag</EmailButton>
       <Text small>
-        Your bag stays in the browser you saved it from for a week. On another device, tap a piece above to add it again.
+        On another device, tap a piece above to add it to your bag again.
       </Text>
 
       <Subheading>When you are ready</Subheading>
       <Text>Pay with {paymentMethods}.</Text>
-      <Text>Tracked Australia Post delivery. AU orders over $100 are insured, and over $500 signed for.</Text>
+      <Text>Tracked Australia Post delivery. AU orders over ${EXTRA_COVER_INCLUDED} are insured, and over ${SIGNATURE_REQUIRED_OVER} signed for.</Text>
       <Text>
         Read our <TextLink href={`${baseUrl}/returns`}>returns policy</TextLink> before you buy. Questions about a stone? Reply to
         this email and we will help.

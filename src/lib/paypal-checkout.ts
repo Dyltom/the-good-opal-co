@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { Resend } from 'resend'
+import { aud } from '@/emails/email-frame'
 import { OwnerNoticeEmail } from '@/emails/owner-notice'
 import { recordServerError } from '@/lib/insights/record'
 import { scrubErrorMessage } from '@/lib/scrub-error'
@@ -66,27 +67,79 @@ function siteUrl(): string {
   return (process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')
 }
 
+function paypalTime(iso: string | undefined): string | undefined {
+  if (!iso) return undefined
+  return new Date(iso).toLocaleString('en-AU', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Australia/Sydney',
+  })
+}
+
+function paypalAlertDetails(order: PayPalOrder | undefined) {
+  const unit = order?.purchase_units?.[0]
+  const capture = unit?.payments?.captures?.[0]
+  const cents = moneyToCents(capture?.amount ?? unit?.amount)
+  const price = cents === null ? undefined : aud(cents / 100)
+  return {
+    price,
+    amount: price && `${price} ${capture?.amount?.currency_code ?? unit?.amount?.currency_code ?? 'AUD'}`,
+    payerEmail: order?.payer?.email_address,
+    time: paypalTime(capture?.create_time ?? order?.create_time),
+    activityUrl: capture
+      ? `https://www.paypal.com/activity/payment/${encodeURIComponent(capture.id)}`
+      : 'https://www.paypal.com/myaccount/activities',
+  }
+}
+
+type PayPalAlertKind = 'unfulfilled' | 'pending'
+
+export function paypalAlertMessage(
+  orderId: string,
+  kind: PayPalAlertKind,
+  lines: string[],
+  order?: PayPalOrder
+): { text: string; react: ReactElement } {
+  const details = paypalAlertDetails(order)
+  const title = kind === 'pending' ? 'PayPal payment on hold' : 'PayPal payment to check'
+  return {
+    text: [
+      ...lines,
+      '',
+      ...(details.amount ? [`Amount: ${details.amount}`] : []),
+      ...(details.payerEmail ? [`Payer: ${details.payerEmail}`] : []),
+      ...(details.time ? [`Time: ${details.time}`] : []),
+      `PayPal: ${details.activityUrl}`,
+    ].join('\n'),
+    react: OwnerNoticeEmail({
+      preview: lines[0] ?? `PayPal order ${orderId} needs checking.`,
+      heading: details.price ? `${title}, ${details.price}` : title,
+      paragraphs: lines.filter(Boolean),
+      facts: [
+        details.amount ? ['Amount', details.amount] : null,
+        details.payerEmail ? ['Payer', details.payerEmail] : null,
+        details.time ? ['Time', details.time] : null,
+        ['PayPal order', orderId],
+      ],
+      action: { href: details.activityUrl, label: 'Open in PayPal' },
+      baseUrl: siteUrl(),
+    }) as ReactElement,
+  }
+}
+
 async function alertOwner(
   orderId: string,
-  kind: 'unfulfilled' | 'pending',
-  lines: string[]
+  kind: PayPalAlertKind,
+  lines: string[],
+  order?: PayPalOrder
 ): Promise<void> {
-  const ordersUrl = `${siteUrl()}/admin/collections/orders`
   try {
     const { error } = await new Resend(process.env['RESEND_API_KEY']).emails.send(
       {
         from: process.env['EMAIL_FROM'] ?? '',
         to: process.env['CONTACT_EMAIL'] ?? '',
         subject: `PayPal payment needs checking - ${orderId}`,
-        text: [...lines, '', `Orders: ${ordersUrl}`].join('\n'),
-        react: OwnerNoticeEmail({
-          preview: lines[0] ?? `PayPal order ${orderId} needs checking.`,
-          heading: kind === 'pending' ? 'PayPal is holding a payment' : 'A PayPal payment needs checking',
-          paragraphs: lines.filter(Boolean),
-          facts: [['PayPal order', orderId]],
-          action: { href: ordersUrl, label: 'Open orders' },
-          baseUrl: siteUrl(),
-        }) as ReactElement,
+        ...paypalAlertMessage(orderId, kind, lines, order),
       },
       { idempotencyKey: `paypal-${kind}/${orderId}` }
     )
@@ -99,7 +152,8 @@ async function alertOwner(
 async function paymentNeedsChecking(
   orderId: string,
   problem: string,
-  error: unknown
+  error: unknown,
+  order?: PayPalOrder
 ): Promise<string> {
   console.error(`PayPal order ${orderId} ${problem}: ${scrubErrorMessage(error)}`)
   await recordServerError({ kind: 'checkout', path: RETURN_PATH, error, reference: orderId })
@@ -107,7 +161,7 @@ async function paymentNeedsChecking(
     `PayPal order ${orderId}: ${problem}`,
     '',
     'The shopper was told their payment was received and that we will email them. Check the payment in the PayPal business account, then create or fix the order in admin.',
-  ])
+  ], order)
   return paypalSuccessPath(orderId)
 }
 
@@ -177,7 +231,7 @@ async function fulfilCaptured(order: PayPalOrder): Promise<string> {
     return paypalSuccessPath(order.id)
   } catch (error) {
     if (await completeExistingOrder(reference).catch(() => null)) return paypalSuccessPath(order.id)
-    return paymentNeedsChecking(order.id, 'was paid but the order could not be recorded', error)
+    return paymentNeedsChecking(order.id, 'was paid but the order could not be recorded', error, order)
   }
 }
 
@@ -195,7 +249,7 @@ async function settleCapture(order: PayPalOrder): Promise<string> {
     'The shopper was told PayPal is still processing it and that we will email their order confirmation. Their piece stays off sale.',
     '',
     `The site re-checks PayPal every 15 minutes and finishes this on its own: a completed payment becomes an order and emails the shopper their confirmation, and a denied one puts the piece back on sale. To finish it sooner once PayPal shows Completed or Denied, open ${siteUrl()}${paypalRetryPath(order.id)} .`,
-  ])
+  ], order)
   return paypalSuccessPath(order.id)
 }
 

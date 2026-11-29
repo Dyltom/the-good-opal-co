@@ -6,6 +6,8 @@ import {
   shouldSendShipmentNotification,
 } from '@/lib/order-shipment'
 
+const noMedia = { find: vi.fn() } as unknown as Parameters<typeof sendShipmentNotification>[1]
+
 function order(overrides: Partial<Order> = {}): Order {
   return {
     id: 42,
@@ -75,7 +77,7 @@ describe('shipment notifications', () => {
 
   test('uses customer, tracking, carrier, and a stable idempotency key', async () => {
     const send = vi.fn().mockResolvedValue({ error: null })
-    await sendShipmentNotification(order(), { emails: { send } })
+    await sendShipmentNotification(order(), noMedia, { emails: { send } })
 
     expect(send).toHaveBeenCalledOnce()
     expect(send.mock.calls[0]?.[0]).toMatchObject({
@@ -88,7 +90,7 @@ describe('shipment notifications', () => {
   test('surfaces provider rejection so Payload can record and retry it', async () => {
     const send = vi.fn().mockResolvedValue({ error: { message: 'provider unavailable' } })
 
-    await expect(sendShipmentNotification(order(), { emails: { send } })).rejects.toThrow(
+    await expect(sendShipmentNotification(order(), noMedia, { emails: { send } })).rejects.toThrow(
       'provider unavailable'
     )
   })

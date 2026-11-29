@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react'
+import type { Payload } from 'payload'
 import { Resend } from 'resend'
 import { ShippingNotificationEmail } from '@/emails/shipping-notification'
+import { withCardImages } from '@/lib/email-images'
 import type { Order } from '@/types/payload-types'
 
 const carrierLabels: Record<NonNullable<Order['shippingCarrier']>, string> = {
@@ -63,6 +65,7 @@ export function shouldSendShipmentNotification(order: Order): boolean {
 
 export async function sendShipmentNotification(
   order: Order,
+  payload: Pick<Payload, 'find'>,
   sender: ResendSender = new Resend(process.env['RESEND_API_KEY'] ?? '')
 ): Promise<void> {
   const trackingNumber = order.trackingNumber?.trim()
@@ -71,6 +74,10 @@ export async function sendShipmentNotification(
   const supportEmail = process.env['CONTACT_EMAIL'] ?? ''
   const baseUrl = (process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')
   const carrier = order.shippingCarrier ? carrierLabels[order.shippingCarrier] : 'Shipping carrier'
+  const pieces = await withCardImages(
+    payload,
+    order.items.map((item) => ({ name: item.name, image: item.image, quantity: item.quantity }))
+  )
   const { error } = await sender.emails.send(
     {
       from: process.env['EMAIL_FROM'] ?? '',
@@ -81,7 +88,7 @@ export async function sendShipmentNotification(
         carrier,
         customerName: order.customer.name,
         orderNumber: order.orderNumber,
-        pieces: order.items.map((item) => ({ name: item.name, image: item.image, quantity: item.quantity })),
+        pieces,
         supportEmail,
         trackingNumber,
         trackingUrl: carrierTrackingUrl(order.shippingCarrier, trackingNumber, baseUrl),

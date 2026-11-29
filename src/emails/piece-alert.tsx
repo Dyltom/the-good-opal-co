@@ -30,14 +30,18 @@ export function PieceAlertEmail({ heading, pieces, baseUrl, supportEmail, unsubs
     >
       <Heading>{heading}</Heading>
       <Text>
-        You asked me to let you know when a piece like the one you saw came in. {pieces.length > 1 ? 'These are' : 'This one is'}{' '}
+        You asked us to let you know when a piece like the one you saw came in. {pieces.length > 1 ? 'These are' : 'This one is'}{' '}
         new in the shop. Every piece is one of a kind, so once it sells it is gone.
       </Text>
 
       <PieceList pieces={pieces.map((piece) => ({ ...piece, href: `${baseUrl}/store/${piece.slug}` }))} baseUrl={baseUrl} />
 
-      <EmailButton href={`${baseUrl}/store/${pieces[0]?.slug ?? ''}`}>{pieces.length > 1 ? 'See the first one' : 'See the piece'}</EmailButton>
-      <Text>Questions about a stone? Reply to this email and I will help.</Text>
+      {pieces.length > 1 ? (
+        <EmailButton href={`${baseUrl}/store?sort=newest`}>See the new pieces</EmailButton>
+      ) : (
+        <EmailButton href={`${baseUrl}/store/${pieces[0]?.slug ?? ''}`}>See the piece</EmailButton>
+      )}
+      <Text>Questions about a stone? Reply to this email and we will help.</Text>
     </EmailFrame>
   )
 }

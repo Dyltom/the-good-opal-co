@@ -19,14 +19,16 @@ import { ReviewRequestEmail } from '@/emails/review-request'
 import { SavedBagEmail } from '@/emails/saved-bag'
 import { ShippingNotificationEmail } from '@/emails/shipping-notification'
 import { ownerQuoteEmail } from '@/lib/custom-quotes/owner-notification'
-import { ownerVoucherEmail } from '@/lib/gift-voucher-email'
-import { adminOrderUrl, toEmailOrder } from '@/lib/orders/order-email'
+import { ownerVoucherEmail, voucherReceiptNumber } from '@/lib/gift-voucher-email'
+import { adminOrderUrl, paymentLabel, toEmailOrder } from '@/lib/orders/order-email'
+import { paypalAlertMessage } from '@/lib/paypal-checkout'
+import type { PayPalOrder } from '@/lib/paypal'
 import type { CustomQuote, Enquiry, GiftVoucher, Order } from '@/types/payload-types'
 
 const baseUrl = 'https://goodopalco.com'
 process.env['NEXT_PUBLIC_APP_URL'] = baseUrl
 const supportEmail = 'thegoodopalco@gmail.com'
-const photo = (file: string) => `${baseUrl}/api/media/file/${file}`
+const photo = (file: string) => `${baseUrl}/api/media/file/${file.replace(/\.jpg$/, '-768x1024.jpg')}`
 const unsubscribeUrl = `${baseUrl}/api/newsletter/unsubscribe?token=preview`
 
 const sunAndMoon = { productId: '101', slug: 'sun-and-moon-ring-1', name: 'Crystal Opal Ring – Sun and Moon Ring', price: 350, quantity: 1, image: photo('studio-wp-5079-20210819_101835.jpg') }
@@ -108,10 +110,30 @@ const voucher: GiftVoucher = {
   updatedAt: '2026-11-28T00:00:00.000Z',
 }
 
-const paypalLines = [
-  'PayPal captured payment for order 5TY05013RG002845M but the order could not be completed automatically.',
-  'Check PayPal and create or refund the order by hand.',
-]
+const quotePhoto = { name: 'Lightning Ridge Black Opal 1.85 cts', image: photo('studio-wp-5352-20211104_232926.jpg') }
+
+const paypalOrder: PayPalOrder = {
+  id: '5TY05013RG002845M',
+  status: 'COMPLETED',
+  create_time: '2026-11-28T03:10:00Z',
+  payer: { email_address: 'olivia.hart@example.com' },
+  purchase_units: [
+    {
+      amount: { currency_code: 'AUD', value: '363.20' },
+      payments: { captures: [{ id: '2GG279541U471931P', status: 'COMPLETED', amount: { currency_code: 'AUD', value: '363.20' }, create_time: '2026-11-28T03:12:00Z' }] },
+    },
+  ],
+}
+const paypalAlert = paypalAlertMessage(
+  paypalOrder.id,
+  'unfulfilled',
+  [
+    `PayPal order ${paypalOrder.id}: was paid but the order could not be recorded`,
+    '',
+    'The shopper was told their payment was received and that we will email them. Check the payment in the PayPal business account, then create or fix the order in admin.',
+  ],
+  paypalOrder
+)
 
 const emails: Record<string, ReactElement> = {
   'order-confirmation': OrderConfirmationEmail({ order: emailOrder, baseUrl, supportEmail }) as ReactElement,
@@ -133,28 +155,21 @@ const emails: Record<string, ReactElement> = {
   'email-my-bag': SavedBagEmail({ lines: [gemini, studs], baseUrl, supportEmail }) as ReactElement,
   'piece-alert': PieceAlertEmail({ heading: 'New this week', pieces: [gemini, sunAndMoon], baseUrl, supportEmail, unsubscribeUrl }) as ReactElement,
   'gift-voucher': GiftVoucherEmail({ code: voucher.code, amount: 150, expiresAt: voucher.expiresAt, recipientName: 'Olivia Hart', fromName: 'James Hart', message: voucher.message ?? '', baseUrl, supportEmail }) as ReactElement,
-  'gift-voucher-purchase': GiftVoucherPurchaseEmail({ purchaserName: 'James Hart', amount: 150, expiresAt: voucher.expiresAt, sentTo: 'olivia.hart@example.com', recipientName: 'Olivia Hart', baseUrl, supportEmail }) as ReactElement,
+  'gift-voucher-purchase': GiftVoucherPurchaseEmail({ purchaserName: 'James Hart', amount: 150, expiresAt: voucher.expiresAt, sentTo: 'olivia.hart@example.com', recipientName: 'Olivia Hart', message: voucher.message ?? undefined, paidWith: paymentLabel('stripe'), paidOn: '28 November 2026', reference: voucherReceiptNumber(voucher), baseUrl, supportEmail }) as ReactElement,
   'newsletter-confirmation': NewsletterConfirmationEmail({ confirmationUrl: `${baseUrl}/newsletter/confirm?token=preview`, email: 'olivia.hart@example.com', baseUrl, supportEmail }) as ReactElement,
   'newsletter-welcome': NewsletterWelcomeEmail({ name: 'Olivia', unsubscribeUrl, shopUrl: `${baseUrl}/store`, baseUrl, supportEmail, welcomeCode: { code: 'WELCOME-7KQ2', expiresAt: new Date('2026-12-28T00:00:00.000Z') } }) as ReactElement,
-  'custom-quote': CustomQuoteEmail({ baseUrl, customerName: enquiry.name, depositAmountCents: 73500, quoteNumber: quote.quoteNumber, quoteUrl: `${baseUrl}/quote/${quote.quoteNumber}?token=preview`, revision: 2, supportEmail, totalAmountCents: 245000, validUntil: '20 December 2026' }) as ReactElement,
-  'custom-quote-deposit': CustomQuoteDepositConfirmationEmail({ baseUrl, depositAmountCents: 73500, quoteNumber: quote.quoteNumber, supportEmail }) as ReactElement,
+  'custom-quote': CustomQuoteEmail({ baseUrl, customerName: enquiry.name, depositAmountCents: 73500, quoteNumber: quote.quoteNumber, quoteUrl: `${baseUrl}/quote/${quote.quoteNumber}?token=preview`, revision: 2, photo: quotePhoto, supportEmail, totalAmountCents: 245000, validUntil: '20 December 2026' }) as ReactElement,
+  'custom-quote-deposit': CustomQuoteDepositConfirmationEmail({ baseUrl, customerName: enquiry.name, depositAmountCents: 73500, totalAmountCents: 245000, quoteNumber: quote.quoteNumber, photo: quotePhoto, supportEmail }) as ReactElement,
   'contact-acknowledgement': ContactAcknowledgementEmail({ name: 'Hannah Nguyen', reference: 'GOP-ENQ-4821', topic: 'Custom design', message: 'Hi Steph, I would love an engagement ring with a black opal from Lightning Ridge, set in yellow gold. My budget is around $2,500.', baseUrl, supportEmail }) as ReactElement,
   'owner-order': OwnerOrderEmail({ order: emailOrder, adminUrl: adminOrderUrl(order), baseUrl, requiresInventoryReview: false, labelAttached: true }) as ReactElement,
   'owner-order-review': OwnerOrderEmail({ order: emailOrder, adminUrl: adminOrderUrl(order), baseUrl, requiresInventoryReview: true, labelAttached: false }) as ReactElement,
   'owner-gift-voucher': ownerVoucherEmail(voucher),
-  'owner-quote-accepted': ownerQuoteEmail(quote, 'accepted'),
-  'owner-quote-deposit': ownerQuoteEmail(quote, 'deposit-paid'),
-  'owner-paypal-alert': OwnerNoticeEmail({
-    preview: paypalLines[0] ?? '',
-    heading: 'A PayPal payment needs checking',
-    paragraphs: paypalLines,
-    facts: [['PayPal order', '5TY05013RG002845M']],
-    action: { href: `${baseUrl}/admin/collections/orders`, label: 'Open orders' },
-    baseUrl,
-  }) as ReactElement,
+  'owner-quote-accepted': ownerQuoteEmail(quote, 'accepted', quotePhoto),
+  'owner-quote-deposit': ownerQuoteEmail(quote, 'deposit-paid', quotePhoto),
+  'owner-paypal-alert': paypalAlert.react,
   'owner-contact': OwnerNoticeEmail({
     preview: 'Hannah Nguyen: Hi Steph, I would love an engagement ring with a black opal…',
-    heading: 'Custom design from Hannah Nguyen',
+    heading: 'New enquiry, Hannah Nguyen',
     paragraphs: ['A new enquiry came in through the website. Reply to this email to answer them directly.'],
     facts: [
       ['Name', 'Hannah Nguyen'],

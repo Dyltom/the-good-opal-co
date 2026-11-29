@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import type { PayloadRequest } from 'payload'
 import { Resend } from 'resend'
 import { OrderCancelledEmail, OrderRefundedEmail } from '@/emails/order-status'
-import { appBaseUrl, toEmailOrder } from '@/lib/orders/order-email'
+import { appBaseUrl, toEmailOrderWithCardImages } from '@/lib/orders/order-email'
 import type { Order } from '@/types/payload-types'
 
 export interface OrderStatusEmailSender {
@@ -28,8 +28,8 @@ function refundedAmount(order: Order): number {
   return order.stripeRefundedAmount ? order.stripeRefundedAmount / 100 : order.total
 }
 
-function statusMessage(order: Order, status: 'cancelled' | 'refunded') {
-  const props = { order: toEmailOrder(order), baseUrl: appBaseUrl(), supportEmail: process.env['CONTACT_EMAIL'] ?? '' }
+async function statusMessage(order: Order, status: 'cancelled' | 'refunded', req: StatusEmailRequest) {
+  const props = { order: await toEmailOrderWithCardImages(req.payload, order), baseUrl: appBaseUrl(), supportEmail: process.env['CONTACT_EMAIL'] ?? '' }
   return status === 'cancelled'
     ? {
         subject: `Order ${order.orderNumber} has been cancelled`,
@@ -53,7 +53,7 @@ export async function sendOrderStatusEmail(
 ): Promise<void> {
   const status = dueStatusEmail(order, previous)
   if (!status) return
-  const { subject, react, idempotencyKey, sentAtField } = statusMessage(order, status)
+  const { subject, react, idempotencyKey, sentAtField } = await statusMessage(order, status, req)
   try {
     const { error } = await sender.emails.send(
       {

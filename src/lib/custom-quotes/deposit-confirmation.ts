@@ -2,6 +2,7 @@ import { Resend } from 'resend'
 import { CustomQuoteDepositConfirmationEmail } from '@/emails/custom-quote-deposit-confirmation'
 import { APP_URL } from '@/lib/constants'
 import { getPayload } from '@/lib/payload'
+import { quoteOpalPhoto } from './quote-photo'
 
 export async function sendQuoteDepositConfirmation(quoteId: number): Promise<void> {
   const payload = await getPayload()
@@ -20,6 +21,12 @@ export async function sendQuoteDepositConfirmation(quoteId: number): Promise<voi
     throw new Error('Deposit confirmation requires exact paid quote evidence')
   }
 
+  const enquiry =
+    typeof quote.enquiry === 'object'
+      ? quote.enquiry
+      : await payload
+          .findByID({ collection: 'enquiries', id: quote.enquiry, overrideAccess: true, depth: 0 })
+          .catch(() => null)
   const resend = new Resend(process.env['RESEND_API_KEY'] ?? '')
   const { data, error } = await resend.emails.send(
     {
@@ -28,8 +35,11 @@ export async function sendQuoteDepositConfirmation(quoteId: number): Promise<voi
       subject: `Deposit confirmed – ${quote.quoteNumber}`,
       react: CustomQuoteDepositConfirmationEmail({
         baseUrl: APP_URL,
+        customerName: enquiry?.name,
         depositAmountCents: quote.depositAmountCents,
+        totalAmountCents: quote.amountCents,
         quoteNumber: quote.quoteNumber,
+        photo: await quoteOpalPhoto(payload, enquiry),
         supportEmail: process.env['CONTACT_EMAIL'] ?? '',
       }),
     },

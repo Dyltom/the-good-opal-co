@@ -14,6 +14,7 @@ vi.mock('resend', () => ({
   },
 }))
 vi.mock('@/lib/cart', () => ({ getCart: mocks.getCart }))
+vi.mock('@/lib/payload', () => ({ getPayload: async () => ({ find: async () => ({ docs: [] }) }) }))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-forwarded-for': mocks.forwardedFor }),
 }))

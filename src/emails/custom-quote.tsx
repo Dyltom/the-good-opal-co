@@ -1,10 +1,11 @@
 import { formatPrice } from '@/lib/utils'
-import { EmailButton, EmailFrame, Facts, Heading, Text, TextLink, firstNameOf } from './email-frame'
+import { EmailButton, EmailFrame, Facts, Heading, HeroPiece, LinkFallback, Text, firstNameOf, type EmailPiece } from './email-frame'
 
 export interface CustomQuoteEmailProps {
   baseUrl?: string
   customerName: string
   depositAmountCents: number
+  photo?: EmailPiece | undefined
   quoteNumber: string
   quoteUrl: string
   revision: number
@@ -17,6 +18,7 @@ export function CustomQuoteEmail({
   baseUrl = '',
   customerName,
   depositAmountCents,
+  photo,
   quoteNumber,
   quoteUrl,
   revision,
@@ -29,9 +31,10 @@ export function CustomQuoteEmail({
       <Heading>Your custom quote is ready</Heading>
       <Text>Hi {firstNameOf(customerName) || customerName},</Text>
       <Text>
-        We&apos;ve prepared the details for your one-of-a-kind piece. Review the design, pricing, deposit and terms before deciding
+        We have prepared the details for your one-of-a-kind piece. Review the design, pricing, deposit and terms before deciding
         whether to accept. Custom work, including its deposit, is not eligible for change-of-mind returns.
       </Text>
+      <HeroPiece piece={photo} baseUrl={baseUrl} />
 
       <Facts
         rows={[
@@ -46,13 +49,9 @@ export function CustomQuoteEmail({
       </EmailButton>
 
       <Text small>
-        Valid until <strong>{validUntil}</strong>. Opening the quote does not accept it or take payment.
+        Valid until <strong>{validUntil}</strong>. Have a look whenever you like: nothing is accepted or charged until you choose to go ahead.
       </Text>
-      <Text small style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-        Button not working? Copy this secure link into your browser:
-        <br />
-        <TextLink href={quoteUrl}>{quoteUrl}</TextLink>
-      </Text>
+      <LinkFallback href={quoteUrl} />
     </EmailFrame>
   )
 }

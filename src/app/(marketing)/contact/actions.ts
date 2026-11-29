@@ -142,7 +142,7 @@ export async function sendContactEmail(data: unknown): Promise<ContactActionResu
         subject: `[${reference}] ${inquiryLabel}`,
         react: OwnerNoticeEmail({
           preview: `${validated.name}: ${validated.message.slice(0, 120)}`,
-          heading: `${inquiryLabel} from ${validated.name}`,
+          heading: `New enquiry, ${validated.name}`,
           paragraphs: ['A new enquiry came in through the website. Reply to this email to answer them directly.'],
           facts: [
             ['Name', validated.name],

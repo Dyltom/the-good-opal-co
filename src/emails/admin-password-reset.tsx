@@ -1,4 +1,4 @@
-import { EmailButton, EmailFrame, Heading, Text, TextLink } from './email-frame'
+import { EmailButton, EmailFrame, Heading, LinkFallback, Text } from './email-frame'
 
 interface AdminPasswordResetEmailProps {
   resetUrl: string
@@ -12,11 +12,7 @@ export function AdminPasswordResetEmail({ resetUrl, baseUrl }: AdminPasswordRese
       <Text>Someone asked to reset the password for your Good Opal Co admin account. Choose a new one with the button below.</Text>
       <EmailButton href={resetUrl}>Choose a new password</EmailButton>
       <Text small>The link works for one hour. If you did not ask for this, ignore this email and your password stays the same.</Text>
-      <Text small style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-        Button not working? Paste this into your browser:
-        <br />
-        <TextLink href={resetUrl}>{resetUrl}</TextLink>
-      </Text>
+      <LinkFallback href={resetUrl} />
     </EmailFrame>
   )
 }
