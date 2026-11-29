@@ -47,6 +47,7 @@ import {
   createStudioSurfaceTextures,
   metalFinishPresets,
   studioBackdropPresets,
+  type EngravingFontId,
   type MetalFinishId,
   type MetalSurfaceMaps,
   type StudioBackdropId,
@@ -117,14 +118,40 @@ import {
   type ApprovedAssetFraming,
 } from './approved-asset'
 
-export type RingView = 'three-quarter' | 'front' | 'profile'
-export type { MetalFinishId, StudioBackdropId } from './procedural-textures'
+export type RingView = 'three-quarter' | 'front' | 'profile' | 'inside'
+export type { EngravingFontId, MetalFinishId, StudioBackdropId } from './procedural-textures'
+
+const insideCameraPosition: CameraVector = [-0.65, 2.75, 5.05]
+const insideCameraUp: CameraVector = [0, 1, 0]
+
+function getSceneCameraPosition(view: RingView, width: number, height: number): CameraVector {
+  if (view === 'inside') {
+    const aspect = width / Math.max(1, height)
+    const scale = aspect < 0.9 ? 1.18 : 1
+    return [
+      insideCameraPosition[0] * scale,
+      insideCameraPosition[1] * scale,
+      insideCameraPosition[2] * scale,
+    ]
+  }
+  return getCameraPosition(view, width, height)
+}
+
+function getSceneCameraBasePosition(view: RingView): CameraVector {
+  return view === 'inside' ? insideCameraPosition : cameraPositions[view]
+}
+
+function getSceneCameraUp(view: RingView): CameraVector {
+  return view === 'inside' ? insideCameraUp : cameraUpVectors[view]
+}
 
 interface RingSceneProps {
   approvedAssetResetKey?: string
   backdrop?: StudioBackdropId
   config: RingConfig
   allowMotion: boolean
+  engravingFont?: EngravingFontId
+  engravingText?: string
   lightAngle?: number
   metalFinish?: MetalFinishId
   onCanvasReady?: (canvas: HTMLCanvasElement) => void
@@ -233,14 +260,15 @@ function CameraPreset({
   const { camera, invalidate, size } = useThree()
 
   useEffect(() => {
-    const [baseX, baseY, baseZ] = getCameraPosition(view, size.width, size.height)
+    const [baseX, baseY, baseZ] = getSceneCameraPosition(view, size.width, size.height)
     const direction = new Vector3(baseX, baseY, baseZ).normalize()
     const position = distance
       ? direction.multiplyScalar(distance).add(new Vector3(...target))
       : new Vector3(baseX, baseY, baseZ)
-    camera.up.set(...cameraUpVectors[view])
+    const lookTarget: CameraVector = view === 'inside' ? [0, -0.14, 0] : target
+    camera.up.set(...getSceneCameraUp(view))
     camera.position.copy(position)
-    camera.lookAt(...target)
+    camera.lookAt(...lookTarget)
     camera.updateProjectionMatrix()
     invalidate()
   }, [camera, distance, invalidate, size.height, size.width, target, view])
@@ -632,6 +660,7 @@ const photoGlossFragmentShader = /* glsl */ `
   uniform vec3 uFlashPrimary;
   uniform vec3 uFlashSecondary;
   uniform vec3 uLightDirection;
+  uniform float uSweepStrength;
   varying vec3 vViewDirection;
   varying vec3 vViewNormal;
   varying vec2 vUv;
@@ -654,10 +683,19 @@ const photoGlossFragmentShader = /* glsl */ `
     float phase = sin((vUv.x * 5.2 + vUv.y * 4.1) + dot(normal + galleryLight * 0.35, vec3(2.8, 3.4, 1.9)));
     vec3 flashTint = mix(uFlashPrimary, uFlashSecondary, phase * 0.5 + 0.5);
 
+    // Optical rolling play-of-colour band that awakens when sweeping studio light
+    float sweepWave = sin((vUv.x * 7.5 - vUv.y * 5.2) + galleryLight.x * 6.4);
+    float rollingFire = smoothstep(0.32, 0.96, sweepWave) * (0.28 + 0.72 * softWindow) * uSweepStrength;
+    vec3 fireColour = mix(uFlashSecondary, uFlashPrimary, smoothstep(-0.6, 0.6, sin(vUv.y * 8.0 + galleryLight.x * 4.2)));
+
     vec3 highlightColour =
       vec3(1.0, 0.995, 0.985) * (crispWindow * 0.24 + softWindow * 0.045 + rimGlint * 0.055) +
-      flashTint * (fresnel * 0.16);
-    float alpha = min(0.32, crispWindow * 0.24 + softWindow * 0.045 + rimGlint * 0.055 + fresnel * 0.13);
+      flashTint * (fresnel * 0.16) +
+      fireColour * (rollingFire * 0.34);
+    float alpha = min(
+      0.42,
+      crispWindow * 0.24 + softWindow * 0.045 + rimGlint * 0.055 + fresnel * 0.13 + rollingFire * 0.24
+    );
     gl_FragColor = vec4(highlightColour, alpha);
   }
 `
@@ -697,6 +735,7 @@ function ProductPhotoGloss({
       uFlashPrimary: { value: new Color(flashColours[0] ?? '#2fd7e5') },
       uFlashSecondary: { value: new Color(flashColours[1] ?? flashColours[0] ?? '#55ef9a') },
       uLightDirection: { value: new Vector3(-0.34, 0.64, 0.69) },
+      uSweepStrength: { value: 0 },
     }),
     [flashColours]
   )
@@ -706,7 +745,8 @@ function ProductPhotoGloss({
     const y = 0.64 * Math.cos(radians * 0.45)
     const z = 0.69
     uniforms.uLightDirection.value.set(x, y, z).normalize()
-  }, [radians, uniforms])
+    uniforms.uSweepStrength.value = Math.min(1, Math.abs(lightAngle) / 40)
+  }, [lightAngle, radians, uniforms])
 
   return (
     <group>
@@ -2003,32 +2043,43 @@ function Setting({
 
 function InnerBandHallmark({
   bandWidth,
+  engravingFont = 'serif',
+  engravingText,
   innerRadius,
   metal,
 }: {
   bandWidth: number
+  engravingFont?: EngravingFontId
+  engravingText?: string
   innerRadius: number
   metal: RingConfig['metal']
 }) {
-  const texture = useMemo(() => createHallmarkTexture(metal), [metal])
+  const hasCustom = Boolean(engravingText?.trim())
+  const texture = useMemo(
+    () => createHallmarkTexture(metal, engravingText, engravingFont),
+    [engravingFont, engravingText, metal]
+  )
   useEffect(() => () => texture?.dispose(), [texture])
 
   if (!texture) return null
 
   const stampRadius = Math.max(0.4, innerRadius - 0.0025)
-  const stampHeight = Math.min(bandWidth * 0.62, 0.1)
+  const stampHeight = Math.min(bandWidth * (hasCustom ? 0.72 : 0.62), hasCustom ? 0.12 : 0.1)
+  const arcStart = hasCustom ? -0.82 : -0.38
+  const arcLength = hasCustom ? 1.64 : 0.76
+  const segments = hasCustom ? 48 : 24
 
   return (
     <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, Math.PI]}>
       <cylinderGeometry
-        args={[stampRadius, stampRadius, stampHeight, 24, 1, true, -0.38, 0.76]}
+        args={[stampRadius, stampRadius, stampHeight, segments, 1, true, arcStart, arcLength]}
       />
       <meshStandardMaterial
         depthWrite={false}
         map={texture}
         metalness={0.3}
-        opacity={0.78}
-        roughness={0.75}
+        opacity={hasCustom ? 0.88 : 0.78}
+        roughness={0.72}
         side={BackSide}
         transparent
       />
@@ -2220,11 +2271,15 @@ function RingShank({
 
 function ProceduralShank({
   config,
+  engravingFont,
+  engravingText,
   metalFinish = 'polished',
   selectedOpal,
   surfaceMaps,
 }: {
   config: RingConfig
+  engravingFont?: EngravingFontId
+  engravingText?: string
   metalFinish?: MetalFinishId
   selectedOpal?: BuilderOpal
   surfaceMaps?: MetalSurfaceMaps | null
@@ -2269,6 +2324,8 @@ function ProceduralShank({
       />
       <InnerBandHallmark
         bandWidth={styleProfile.shankRadius * 2}
+        engravingFont={engravingFont}
+        engravingText={engravingText}
         innerRadius={measurements.centreRadius - styleProfile.shankDepth}
         metal={config.metal}
       />
@@ -2279,6 +2336,8 @@ function ProceduralShank({
 function RingModel({
   animateOpalPlacement,
   config,
+  engravingFont,
+  engravingText,
   lightAngle = 0,
   metalFinish = 'polished',
   selectedOpal,
@@ -2286,6 +2345,8 @@ function RingModel({
 }: {
   animateOpalPlacement: boolean
   config: RingConfig
+  engravingFont?: EngravingFontId
+  engravingText?: string
   lightAngle?: number
   metalFinish?: MetalFinishId
   selectedOpal?: BuilderOpal
@@ -2298,6 +2359,8 @@ function RingModel({
     <group>
       <ProceduralShank
         config={config}
+        engravingFont={engravingFont}
+        engravingText={engravingText}
         metalFinish={metalFinish}
         selectedOpal={selectedOpal}
         surfaceMaps={surfaceMaps}
@@ -2334,7 +2397,7 @@ function ApprovedAssetBoundsReporter({
     if (!assembly.current || !('fov' in camera) || typeof camera.fov !== 'number') return
     const framing = getApprovedAssetFraming(
       assembly.current,
-      cameraPositions[view],
+      getSceneCameraBasePosition(view),
       size.width / Math.max(1, size.height),
       camera.fov
     )
@@ -2570,6 +2633,8 @@ export function RingScene({
   backdrop = 'gallery',
   config,
   allowMotion,
+  engravingFont = 'serif',
+  engravingText,
   lightAngle = 0,
   metalFinish = 'polished',
   onCanvasReady,
@@ -2607,8 +2672,18 @@ export function RingScene({
     [config, renderedOpal]
   )
   const renderSignature = useMemo(
-    () => JSON.stringify([backdrop, config, lightAngle, metalFinish, renderedOpal, view]),
-    [backdrop, config, lightAngle, metalFinish, renderedOpal, view]
+    () =>
+      JSON.stringify([
+        backdrop,
+        config,
+        engravingFont,
+        engravingText ?? '',
+        lightAngle,
+        metalFinish,
+        renderedOpal,
+        view,
+      ]),
+    [backdrop, config, engravingFont, engravingText, lightAngle, metalFinish, renderedOpal, view]
   )
   const opalTransitionKey = useMemo(
     () =>
@@ -2642,11 +2717,16 @@ export function RingScene({
     },
     [approvedFramingKey]
   )
-  const activeFramingTarget = approvedFraming?.target ?? framingTarget
+  const activeFramingTarget: CameraVector =
+    view === 'inside' ? [0, -0.14, 0] : (approvedFraming?.target ?? framingTarget)
 
   return (
     <Canvas
-      camera={{ position: cameraPositions[view], up: cameraUpVectors[view], fov: 32 }}
+      camera={{
+        position: getSceneCameraBasePosition(view),
+        up: getSceneCameraUp(view),
+        fov: 32,
+      }}
       dpr={[1, 2]}
       frameloop={allowMotion ? 'always' : 'demand'}
       gl={{
@@ -2712,6 +2792,8 @@ export function RingScene({
             <RingModel
               animateOpalPlacement={!reduceMotion}
               config={config}
+              engravingFont={engravingFont}
+              engravingText={engravingText}
               lightAngle={lightAngle}
               metalFinish={metalFinish}
               selectedOpal={renderedOpal}
@@ -2734,6 +2816,8 @@ export function RingScene({
         <RingModel
           animateOpalPlacement={!reduceMotion}
           config={config}
+          engravingFont={engravingFont}
+          engravingText={engravingText}
           lightAngle={lightAngle}
           metalFinish={metalFinish}
           selectedOpal={renderedOpal}

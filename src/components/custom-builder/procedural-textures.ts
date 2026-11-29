@@ -458,6 +458,8 @@ export function createStudioSurfaceTextures(backdrop: StudioBackdropId): StudioS
   }
 }
 
+export type EngravingFontId = 'serif' | 'sans'
+
 const hallmarkLabels: Record<RingConfig['metal'], string> = {
   'sterling-silver': '925  ·  GOOD OPAL',
   '9ct-gold': '375  ·  GOOD OPAL',
@@ -468,24 +470,58 @@ const hallmarkLabels: Record<RingConfig['metal'], string> = {
   platinum: 'PT950  ·  GOOD OPAL',
 }
 
-export function createHallmarkTexture(metal: RingConfig['metal']): CanvasTexture | null {
+const shortStampLabels: Record<RingConfig['metal'], string> = {
+  'sterling-silver': '925',
+  '9ct-gold': '375',
+  '14k-gold': '14K',
+  '18k-gold': '18K',
+  'white-gold': '750',
+  'rose-gold': '14K',
+  platinum: 'PT950',
+}
+
+export function createHallmarkTexture(
+  metal: RingConfig['metal'],
+  customEngraving?: string,
+  engravingFont: EngravingFontId = 'serif'
+): CanvasTexture | null {
   if (typeof document === 'undefined') return null
 
+  const cleaned = (customEngraving ?? '').trim().slice(0, 20)
+  const hasCustom = cleaned.length > 0
+
   const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 96
+  canvas.width = hasCustom ? 1024 : 512
+  canvas.height = hasCustom ? 128 : 96
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  ctx.font = '600 32px Georgia, serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'
-  ctx.fillText(hallmarkLabels[metal], canvas.width / 2, canvas.height / 2 + 2)
-  ctx.fillStyle = 'rgba(18, 16, 14, 0.62)'
-  ctx.fillText(hallmarkLabels[metal], canvas.width / 2, canvas.height / 2)
+  if (!hasCustom) {
+    ctx.font = '600 32px Georgia, serif'
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'
+    ctx.fillText(hallmarkLabels[metal], canvas.width / 2, canvas.height / 2 + 2)
+    ctx.fillStyle = 'rgba(18, 16, 14, 0.62)'
+    ctx.fillText(hallmarkLabels[metal], canvas.width / 2, canvas.height / 2)
+  } else {
+    const inscription =
+      engravingFont === 'sans' ? cleaned.toUpperCase() : cleaned
+    const fullStamp = `${shortStampLabels[metal]}  ·  ${inscription}  ·  GOOD OPAL`
+    const fontSize = fullStamp.length > 28 ? 34 : 40
+    ctx.font =
+      engravingFont === 'serif'
+        ? `italic 500 ${fontSize}px Georgia, "Times New Roman", serif`
+        : `500 ${fontSize - 3}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+
+    // Subtle lower-edge metallic bevel highlight + dark laser-engraved recessed core
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)'
+    ctx.fillText(fullStamp, canvas.width / 2, canvas.height / 2 + 2.5)
+    ctx.fillStyle = 'rgba(14, 12, 10, 0.78)'
+    ctx.fillText(fullStamp, canvas.width / 2, canvas.height / 2)
+  }
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
