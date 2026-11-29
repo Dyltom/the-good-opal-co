@@ -230,7 +230,7 @@ export interface EmailPiece {
 }
 
 function PlinthPhoto({ src, alt, width, href }: { src: string; alt: string; width: number; href?: string | undefined }) {
-  const height = Math.round((width * 5) / 4)
+  const height = Math.round((width * 4) / 3)
   const photo = (
     <div className="gop-plinth" style={{ backgroundColor: emailColors.plinth, height: `${height}px`, overflow: 'hidden', width: `${width}px` }}>
       <img src={src} alt={alt} width={width} style={{ display: 'block', height: 'auto', width: `${width}px` }} />
