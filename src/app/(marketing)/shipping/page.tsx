@@ -7,14 +7,11 @@ import { formatDate, getPageContent, pageMetadata } from '@/lib/site-content'
 import { BreadcrumbJsonLd } from '@/components/seo'
 import {
   DELIVERY_ESTIMATE,
-  EXTRA_COVER_CENTS_PER_100,
   EXTRA_COVER_INCLUDED,
   EXTRA_COVER_MAX,
-  extraCoverCents,
   publishedShippingOptions,
   SHIPPING_COUNTRIES,
   SHIPPING_COUNTRY_NAMES,
-  SIGNATURE_ON_DELIVERY_CENTS,
   SIGNATURE_REQUIRED_OVER,
   shippingCountryList,
 } from '@/lib/constants/shipping'
@@ -97,16 +94,15 @@ function ShippingText() {
         <div className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
           <h2 className="text-[1.375rem] leading-[1.15]">Tracked delivery</h2>
           <p className="mt-2 text-sm leading-6 text-ink-2">
-            We charge Australia Post&apos;s published price for your destination, with tracking on
-            every parcel.
+            Shipping is free within Australia. Overseas we charge Australia Post&apos;s published
+            price for your destination. Every parcel is tracked.
           </p>
         </div>
         <div className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
           <h2 className="text-[1.375rem] leading-[1.15]">Insured delivery</h2>
           <p className="mt-2 text-sm leading-6 text-ink-2">
             Within Australia, every order over ${EXTRA_COVER_INCLUDED} is insured for its value, and
-            orders over ${SIGNATURE_REQUIRED_OVER} are signed for on delivery. The cost is part of
-            the shipping price in checkout.
+            orders over ${SIGNATURE_REQUIRED_OVER} are signed for on delivery, at no charge to you.
           </p>
         </div>
         <div className="border-b border-rule py-5 md:border-b-0 md:px-6 md:pb-[26px] md:pt-[22px] md:first:pl-0 md:[&:not(:first-child)]:border-l">
@@ -120,8 +116,9 @@ function ShippingText() {
           Prices per order
         </h2>
         <p className="mt-3 max-w-[65ch] text-sm leading-6 text-ink-2">
-          Australia Post&apos;s MyPost Business price for the smallest parcel, the same to every
-          address in Australia, in AUD. You choose the service in secure checkout.
+          Standard shipping is free to every address in Australia, and Express Post costs only the
+          difference. Overseas prices are Australia Post&apos;s MyPost Business price for the
+          smallest parcel, in AUD. You choose the service in secure checkout.
         </p>
         <table className="mt-4 w-full max-w-2xl text-left text-sm">
           <thead className="border-b border-rule text-ink-3">
@@ -146,7 +143,7 @@ function ShippingText() {
                     {SHIPPING_COUNTRY_NAMES[country]}
                   </th>
                   <td className="py-2 pr-4">
-                    {standard ? `${standard.label} ${audPrice(standard.cents)}` : null}
+                    {standard ? `${standard.label}${standard.cents === 0 ? '' : ` ${audPrice(standard.cents)}`}` : null}
                   </td>
                   <td className="py-2">
                     {express ? `${express.label} ${audPrice(express.cents)}` : null}
@@ -166,11 +163,8 @@ function ShippingText() {
           Every order over ${EXTRA_COVER_INCLUDED} within Australia ships with Australia Post Extra
           Cover, which insures the parcel for your order&apos;s value, up to $
           {EXTRA_COVER_MAX.toLocaleString('en-AU')}, against loss or damage in transit. Orders over
-          ${SIGNATURE_REQUIRED_OVER} must be signed for on delivery. Australia Post charges nothing
-          for the first ${EXTRA_COVER_INCLUDED} of cover, then {audPrice(EXTRA_COVER_CENTS_PER_100)}{' '}
-          for each further $100 or part of it, plus {audPrice(SIGNATURE_ON_DELIVERY_CENTS)} for the
-          signature over ${SIGNATURE_REQUIRED_OVER}, and we add it to the postage at that price. A
-          $650 order, for example, adds {audPrice(extraCoverCents('AU', 650))}. For an overseas
+          ${SIGNATURE_REQUIRED_OVER} must be signed for on delivery. We pay for the cover and the
+          signature, so they cost you nothing. For an overseas
           order you want insured,{' '}
           <Link
             href="/contact?subject=shipping"

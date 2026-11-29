@@ -63,10 +63,13 @@ function international(standardCents: number, expressCents: number): [ShippingOp
   ]
 }
 
+const AU_PARCEL_POST_CENTS = 1020
+const AU_EXPRESS_POST_CENTS = 1320
+
 const AUSTRALIA_POST: Record<ShippingCountry, [standard: ShippingOption, express: ShippingOption]> = {
   AU: [
-    { label: 'Parcel Post', cents: 1020, days: PARCEL_POST_DAYS },
-    { label: 'Express Post', cents: 1320, days: EXPRESS_POST_DAYS },
+    { label: 'Free Parcel Post', cents: 0, days: PARCEL_POST_DAYS },
+    { label: 'Express Post', cents: AU_EXPRESS_POST_CENTS - AU_PARCEL_POST_CENTS, days: EXPRESS_POST_DAYS },
   ],
   NZ: international(1790, 3490),
   SG: international(2060, 3760),
@@ -83,30 +86,25 @@ export function publishedShippingOptions(country: ShippingCountry): ShippingOpti
 
 export const EXTRA_COVER_INCLUDED = 100
 export const EXTRA_COVER_MAX = 5000
-export const EXTRA_COVER_CENTS_PER_100 = 250
-export const SIGNATURE_ON_DELIVERY_CENTS = 295
 export const SIGNATURE_REQUIRED_OVER = 500
+
+export const FREE_AU_SHIPPING = 'Free shipping in Australia'
 
 export function needsSignature(country: ShippingCountry, value: number): boolean {
   return country === 'AU' && value > SIGNATURE_REQUIRED_OVER
 }
 
-export function extraCoverCents(country: ShippingCountry, value: number): number {
-  const coveredCents = Math.min(Math.round(value * 100), EXTRA_COVER_MAX * 100)
-  if (country !== 'AU' || coveredCents <= EXTRA_COVER_INCLUDED * 100) return 0
-  const cover = Math.ceil((coveredCents - EXTRA_COVER_INCLUDED * 100) / 10000) * EXTRA_COVER_CENTS_PER_100
-  return cover + (needsSignature(country, value) ? SIGNATURE_ON_DELIVERY_CENTS : 0)
+export function needsExtraCover(country: ShippingCountry, value: number): boolean {
+  return country === 'AU' && value > EXTRA_COVER_INCLUDED
 }
 
 export function shippingOptions(country: ShippingCountry, subtotal: number): ShippingOption[] {
   const services = AUSTRALIA_POST[country]
-  const coverCents = extraCoverCents(country, subtotal)
-  if (coverCents === 0) return [...services]
+  if (!needsExtraCover(country, subtotal)) return [...services]
   const covered = Math.ceil(Math.min(subtotal, EXTRA_COVER_MAX)).toLocaleString('en-AU')
   return services.map((service) => ({
-    label: `${service.label} with Extra Cover for $${covered}${needsSignature(country, subtotal) ? ' and signature' : ''}`,
-    cents: service.cents + coverCents,
-    days: service.days,
+    ...service,
+    label: `${service.label}, insured for $${covered}${needsSignature(country, subtotal) ? ' with signature' : ''}`,
   }))
 }
 

@@ -9,6 +9,8 @@ interface ReviewsSectionProps {
   className?: string
 }
 
+const REVIEW_LIMIT = 6
+
 const reviewDate = new Intl.DateTimeFormat('en-AU', {
   day: 'numeric',
   month: 'long',
@@ -19,13 +21,14 @@ const reviewDate = new Intl.DateTimeFormat('en-AU', {
 export async function ReviewsSection({ productId, title, className }: ReviewsSectionProps) {
   const payload = await getPayload()
   const published: Where = { status: { equals: 'published' } }
-  const { docs: reviews } = await payload.find({
-    collection: 'reviews',
-    where: productId ? { and: [published, { product: { equals: productId } }] } : published,
-    sort: '-reviewedAt',
-    limit: 6,
-    depth: 0,
-  })
+  const latest = (where: Where, limit: number) =>
+    payload.find({ collection: 'reviews', where, sort: '-reviewedAt', limit, depth: 0 }).then((result) => result.docs)
+  const own = productId ? await latest({ and: [published, { product: { equals: productId } }] }, REVIEW_LIMIT) : []
+  const shopWide =
+    productId && own.length < REVIEW_LIMIT
+      ? await latest({ and: [published, { product: { exists: false } }] }, REVIEW_LIMIT - own.length)
+      : []
+  const reviews = productId ? [...own, ...shopWide] : await latest(published, REVIEW_LIMIT)
 
   if (reviews.length === 0) return null
 

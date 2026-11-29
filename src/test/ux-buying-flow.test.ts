@@ -96,7 +96,7 @@ describe('buying flow UI/UX safeguards', () => {
   test('product detail page presents purchase confidence without overtracked labels', () => {
     const source = read('src/app/(marketing)/store/[slug]/page.tsx')
 
-    expect(source).toContain('extraCoverCents')
+    expect(source).toContain('FREE_AU_SHIPPING')
     expect(source).toContain('30-day change-of-mind returns on eligible unused pieces.')
     expect(source).not.toContain('tracking-[0.2em]')
   })

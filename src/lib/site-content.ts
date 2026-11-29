@@ -9,11 +9,8 @@ import type { Media, SiteContent } from '@/types/payload-types'
 import { FAQ_DEFAULTS } from '@/lib/faq-defaults'
 import {
   EXTRA_COVER_INCLUDED,
-  publishedShippingOptions,
   SIGNATURE_REQUIRED_OVER,
 } from '@/lib/constants/shipping'
-
-const FIRST_AU_POSTAGE = `$${((publishedShippingOptions('AU')[0]?.cents ?? 0) / 100).toFixed(2)}`
 
 export type Heading = { text: string; italic: string }
 export type Picture = { src: string; alt: string; position?: string }
@@ -268,7 +265,7 @@ export const SITE_CONTENT_DEFAULTS = {
     body: NO_BODY,
     seo: seo(
       'Shipping & Delivery | The Good Opal Co',
-      `Tracked Australia Post delivery from Cowra NSW, from ${FIRST_AU_POSTAGE} AUD within Australia. Insured over ${EXTRA_COVER_INCLUDED} AUD, signed for over ${SIGNATURE_REQUIRED_OVER} AUD.`
+      `Tracked Australia Post delivery from Cowra NSW, free within Australia. Insured over ${EXTRA_COVER_INCLUDED} AUD, signed for over ${SIGNATURE_REQUIRED_OVER} AUD.`
     ),
   },
   returns: {

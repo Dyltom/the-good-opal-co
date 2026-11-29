@@ -147,7 +147,9 @@ export function AnimatedCartDrawer({ children }: { children: React.ReactNode }) 
                 <span className="text-ink">
                   {pricing.shippedSubtotal === 0
                     ? 'None'
-                    : `from ${formatCurrency(pricing.shipping, 'AUD')}`}
+                    : pricing.shipping === 0
+                      ? 'Free'
+                      : `from ${formatCurrency(pricing.shipping, 'AUD')}`}
                 </span>
               </div>
               {cart ? (

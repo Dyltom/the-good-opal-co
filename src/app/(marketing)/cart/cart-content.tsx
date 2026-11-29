@@ -27,7 +27,7 @@ import { calculateCheckoutPricing, centsToDollars } from '@/lib/checkout-pricing
 import { giftVoucherAppliedCents } from '@/lib/gift-voucher-rules'
 import type { Cart, CartItem } from '@/lib/cart'
 import {
-  extraCoverCents,
+  needsExtraCover,
   needsSignature,
   POSTAGE,
   publishedShippingOptions,
@@ -66,7 +66,6 @@ export function CartPageContent({
   const [postage, setPostage] = useState<Postage>('standard')
   const pricing = calculateCheckoutPricing(cart.items, country, postage)
   const services = publishedShippingOptions(country)
-  const coverCents = extraCoverCents(country, pricing.shippedSubtotal)
   const [voucher, setVoucher] = useState<AppliedGiftVoucher | null>(null)
   const [contact, setContact] = useState<CheckoutEmail>({ email: '', marketingConsent: false })
   const voucherAmount = voucher
@@ -233,13 +232,13 @@ export function CartPageContent({
                             · {service.days.min}–{service.days.max} business days
                           </span>
                         </span>
-                        <span>{formatCurrency(cost, 'AUD')}</span>
+                        <span>{cost === 0 ? 'Free' : formatCurrency(cost, 'AUD')}</span>
                       </label>
                     )
                   })}
-                  {coverCents > 0 ? (
+                  {needsExtraCover(country, pricing.shippedSubtotal) ? (
                     <p className="pb-2 text-[12.5px] leading-5 text-ink-2">
-                      Includes Extra Cover
+                      Includes Extra Cover at no charge
                       {needsSignature(country, pricing.shippedSubtotal)
                         ? ' and a signature on delivery'
                         : ''}
