@@ -571,14 +571,14 @@ export function createStudioSoftShadowTexture(shadowColor: string): CanvasTextur
 
 export type EngravingFontId = 'serif' | 'sans'
 
-const hallmarkLabels: Record<RingConfig['metal'], string> = {
-  'sterling-silver': '925  ·  GOOD OPAL',
-  '9ct-gold': '375  ·  GOOD OPAL',
-  '14k-gold': '14K  ·  GOOD OPAL',
-  '18k-gold': '18K  ·  GOOD OPAL',
-  'white-gold': '750 WG  ·  GOOD OPAL',
-  'rose-gold': '14K RG  ·  GOOD OPAL',
-  platinum: 'PT950  ·  GOOD OPAL',
+export const hallmarkLabels: Readonly<Record<RingConfig['metal'], string>> = {
+  'sterling-silver': '925  ·  THE GOOD OPAL CO',
+  '9ct-gold': '375  ·  THE GOOD OPAL CO',
+  '14k-gold': '14K  ·  THE GOOD OPAL CO',
+  '18k-gold': '18K  ·  THE GOOD OPAL CO',
+  'white-gold': '375 WG  ·  THE GOOD OPAL CO',
+  'rose-gold': '375 RG  ·  THE GOOD OPAL CO',
+  platinum: 'PT950  ·  THE GOOD OPAL CO',
 }
 
 const shortStampLabels: Record<RingConfig['metal'], string> = {
@@ -586,8 +586,8 @@ const shortStampLabels: Record<RingConfig['metal'], string> = {
   '9ct-gold': '375',
   '14k-gold': '14K',
   '18k-gold': '18K',
-  'white-gold': '750',
-  'rose-gold': '14K',
+  'white-gold': '375',
+  'rose-gold': '375',
   platinum: 'PT950',
 }
 
@@ -602,7 +602,7 @@ export function createHallmarkTexture(
   const hasCustom = cleaned.length > 0
 
   const canvas = document.createElement('canvas')
-  canvas.width = hasCustom ? 1024 : 512
+  canvas.width = hasCustom ? 1024 : 768
   canvas.height = hasCustom ? 128 : 96
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
