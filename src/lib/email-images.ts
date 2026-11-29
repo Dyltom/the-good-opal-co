@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import type { Media } from '@/types/payload-types'
+import { caratWeight, pieceMetaLine } from '@/app/(marketing)/store/store-query'
 
 const MEDIA_FILE_PATH = '/api/media/file/'
 
@@ -53,7 +54,36 @@ export async function cardSizedImages(payload: MediaFinder, urls: Iterable<strin
   }
 }
 
-export async function withCardImages<T extends { image?: string | null | undefined }>(payload: MediaFinder, pieces: T[]): Promise<T[]> {
-  const sized = await cardSizedImages(payload, pieces.map((piece) => piece.image))
-  return pieces.map((piece) => (piece.image ? { ...piece, image: sized(piece.image) } : piece))
+async function metaBySlug(payload: MediaFinder, slugs: string[]): Promise<Map<string, string>> {
+  if (slugs.length === 0) return new Map()
+  try {
+    const result = await payload.find({
+      collection: 'products',
+      where: { slug: { in: slugs } },
+      depth: 0,
+      limit: slugs.length,
+      pagination: false,
+      overrideAccess: true,
+    })
+    return new Map(
+      (result?.docs ?? []).flatMap((product) => {
+        const meta = pieceMetaLine({ ...product, carats: caratWeight(product) }).join(' · ')
+        return product.slug && meta ? [[product.slug, meta] as const] : []
+      })
+    )
+  } catch {
+    return new Map()
+  }
+}
+
+export async function withEmailDetails<T extends { image?: string | null | undefined; slug?: string | null | undefined }>(
+  payload: MediaFinder,
+  pieces: T[]
+): Promise<(T & { meta?: string })[]> {
+  const slugs = [...new Set(pieces.flatMap((piece) => (piece.slug ? [piece.slug] : [])))]
+  const [sized, metas] = await Promise.all([cardSizedImages(payload, pieces.map((piece) => piece.image)), metaBySlug(payload, slugs)])
+  return pieces.map((piece) => {
+    const meta = piece.slug ? metas.get(piece.slug) : undefined
+    return { ...piece, ...(piece.image ? { image: sized(piece.image) } : {}), ...(meta ? { meta } : {}) }
+  })
 }

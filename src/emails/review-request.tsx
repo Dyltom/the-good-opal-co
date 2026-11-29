@@ -4,6 +4,7 @@ export interface ReviewRequestPiece {
   name: string
   slug?: string | null
   image?: string | null
+  meta?: string | undefined
 }
 
 interface ReviewRequestEmailProps {
@@ -42,6 +43,7 @@ export function ReviewRequestEmail({ firstName, orderNumber, pieces, baseUrl, su
         pieces={pieces.map((piece) => ({
           name: piece.name,
           image: piece.image,
+          meta: piece.meta,
           href: piece.slug ? `${baseUrl}/store/${piece.slug}` : undefined,
         }))}
         baseUrl={baseUrl}

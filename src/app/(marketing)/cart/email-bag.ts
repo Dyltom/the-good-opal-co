@@ -5,7 +5,7 @@ import { Resend } from 'resend'
 import { z } from 'zod'
 import { SavedBagEmail } from '@/emails/saved-bag'
 import { getCart } from '@/lib/cart'
-import { withCardImages } from '@/lib/email-images'
+import { withEmailDetails } from '@/lib/email-images'
 import { getPayload } from '@/lib/payload'
 import { scrubErrorMessage } from '@/lib/scrub-error'
 import { checkRateLimit, getRequestIdentifier } from '@/lib/rate-limit'
@@ -51,7 +51,7 @@ export async function emailMyBag(
   if (!allowed) return { success: false, message: 'Too many attempts. Please try again later.' }
 
   const baseUrl = (process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')
-  const lines = await withCardImages(await getPayload(), cart.items)
+  const lines = await withEmailDetails(await getPayload(), cart.items)
   const sent = await new Resend(process.env['RESEND_API_KEY'] ?? '').emails
     .send({
       from: process.env['EMAIL_FROM'] ?? '',

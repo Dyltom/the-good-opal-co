@@ -19,7 +19,7 @@ export function OwnerOrderEmail({ order, adminUrl, baseUrl, requiresInventoryRev
       forOwner
     >
       {requiresInventoryReview ? (
-        <p className="gop-alert" style={{ border: `1px solid ${emailColors.alert}`, borderRadius: '2px', color: emailColors.alert, fontFamily: emailSans, fontSize: '15px', fontWeight: 600, lineHeight: 1.5, margin: '0 0 24px', padding: '12px 16px' }}>
+        <p className="gop-alert" style={{ color: emailColors.alert, fontFamily: emailSans, fontSize: '15px', fontWeight: 600, lineHeight: 1.5, margin: '0 0 24px' }}>
           Inventory review required: check stock before packing this order.
         </p>
       ) : null}

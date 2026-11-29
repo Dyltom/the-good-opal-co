@@ -11,6 +11,7 @@ import {
 import { UNSUBSCRIBED_TAG } from '@/lib/newsletter/service'
 import { ALERT_TAG_PREFIX } from '@/lib/newsletter/types'
 import { cardSizedImages } from '@/lib/email-images'
+import { caratWeight, pieceMetaLine } from '@/app/(marketing)/store/store-query'
 import { getPayload } from '@/lib/payload'
 import type { Where } from 'payload'
 import type { Customer, Product } from '@/types/payload-types'
@@ -109,6 +110,7 @@ export async function sendPieceAlerts(now = new Date()): Promise<PieceAlertSumma
 
   const baseUrl = (process.env['NEXT_PUBLIC_APP_URL'] ?? '').trim().replace(/\/$/, '')
   const cardImage = await cardSizedImages(payload, catalog.map((piece) => piece.images[0]))
+  const metaBySlug = new Map(pieces.map((product) => [product.slug, pieceMetaLine({ ...product, carats: caratWeight(product) }).join(' · ')]))
   const secret = process.env['PAYLOAD_SECRET'] ?? ''
   const resend = new Resend(process.env['RESEND_API_KEY'] ?? '')
   const day = now.toLocaleDateString('en-CA', { timeZone: DEFAULT_TIMEZONE })
@@ -123,6 +125,7 @@ export async function sendPieceAlerts(now = new Date()): Promise<PieceAlertSumma
       slug: piece.slug,
       price: piece.price,
       image: cardImage(piece.images[0]),
+      meta: metaBySlug.get(piece.slug) || undefined,
     }))
     const subject = subjectFor(matches[0]!.categoryLabel, matches.length)
     const token = createCampaignUnsubscribeToken(customer.id, secret)

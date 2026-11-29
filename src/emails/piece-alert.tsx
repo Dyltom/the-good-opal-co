@@ -5,6 +5,7 @@ export interface PieceAlertLine {
   slug: string
   price: number
   image?: string
+  meta?: string | undefined
 }
 
 interface PieceAlertEmailProps {

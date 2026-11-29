@@ -6,6 +6,8 @@ export interface EmailOrderItem {
   quantity: number
   image?: string | undefined
   productId?: string | undefined
+  slug?: string | undefined
+  meta?: string | undefined
 }
 
 export interface EmailOrder {

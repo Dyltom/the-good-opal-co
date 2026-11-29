@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 import { formatEmailDate } from '@/emails/email-frame'
 import type { EmailOrder } from '@/emails/order-parts'
-import { withCardImages } from '@/lib/email-images'
+import { withEmailDetails } from '@/lib/email-images'
 import type { Order } from '@/types/payload-types'
 
 export function appBaseUrl(): string {
@@ -34,6 +34,7 @@ export function toEmailOrder(order: Order): EmailOrder {
       quantity: item.quantity,
       image: item.image ?? undefined,
       productId: item.productId,
+      slug: item.slug,
     })),
     subtotal: order.subtotal,
     shipping,
@@ -51,5 +52,5 @@ export function toEmailOrder(order: Order): EmailOrder {
 
 export async function toEmailOrderWithCardImages(payload: Pick<Payload, 'find'>, order: Order): Promise<EmailOrder> {
   const emailOrder = toEmailOrder(order)
-  return { ...emailOrder, items: await withCardImages(payload, emailOrder.items) }
+  return { ...emailOrder, items: await withEmailDetails(payload, emailOrder.items) }
 }

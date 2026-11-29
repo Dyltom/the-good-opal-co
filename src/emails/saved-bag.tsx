@@ -8,6 +8,7 @@ export interface SavedBagLine {
   quantity: number
   price: number
   image?: string
+  meta?: string | undefined
 }
 
 interface SavedBagEmailProps {

@@ -7,7 +7,7 @@ import {
   unsubscribeLinks,
 } from '@/lib/newsletter/campaign-unsubscribe-token'
 import { optedOut } from '@/lib/newsletter/opted-out'
-import { withCardImages } from '@/lib/email-images'
+import { withEmailDetails } from '@/lib/email-images'
 import { getPayload } from '@/lib/payload'
 import type { Order } from '@/types/payload-types'
 
@@ -72,7 +72,7 @@ export async function sendReviewRequests(now = new Date()): Promise<ReviewReques
           react: ReviewRequestEmail({
             firstName: firstNameOf(order.customer.name),
             orderNumber: order.orderNumber,
-            pieces: await withCardImages(payload, order.items.map(({ name, slug, image }) => ({ name, slug, image }))),
+            pieces: await withEmailDetails(payload, order.items.map(({ name, slug, image }) => ({ name, slug, image }))),
             baseUrl,
             supportEmail,
             unsubscribeUrl,

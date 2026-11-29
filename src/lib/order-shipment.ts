@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import type { Payload } from 'payload'
 import { Resend } from 'resend'
 import { ShippingNotificationEmail } from '@/emails/shipping-notification'
-import { withCardImages } from '@/lib/email-images'
+import { withEmailDetails } from '@/lib/email-images'
 import type { Order } from '@/types/payload-types'
 
 const carrierLabels: Record<NonNullable<Order['shippingCarrier']>, string> = {
@@ -74,9 +74,9 @@ export async function sendShipmentNotification(
   const supportEmail = process.env['CONTACT_EMAIL'] ?? ''
   const baseUrl = (process.env['NEXT_PUBLIC_APP_URL'] ?? '').replace(/\/$/, '')
   const carrier = order.shippingCarrier ? carrierLabels[order.shippingCarrier] : 'Shipping carrier'
-  const pieces = await withCardImages(
+  const pieces = await withEmailDetails(
     payload,
-    order.items.map((item) => ({ name: item.name, image: item.image, quantity: item.quantity }))
+    order.items.map((item) => ({ name: item.name, slug: item.slug, image: item.image, quantity: item.quantity }))
   )
   const { error } = await sender.emails.send(
     {

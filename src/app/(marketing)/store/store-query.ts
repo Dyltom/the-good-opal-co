@@ -118,6 +118,14 @@ export function caratWeight(product: { weight?: number | null; weightUnit?: stri
     : undefined
 }
 
+export function pieceMetaLine(piece: { stoneType?: string | null | undefined; stoneOrigin?: string | null | undefined; carats?: number | null | undefined }): string[] {
+  return [
+    piece.stoneType ? storeLabel(piece.stoneType) : undefined,
+    piece.stoneOrigin ? storeLabel(piece.stoneOrigin).split(',')[0] : undefined,
+    piece.carats ? `${piece.carats} ct` : undefined,
+  ].filter((value): value is string => Boolean(value))
+}
+
 export interface StoreQuery {
   search: string
   category: string[]

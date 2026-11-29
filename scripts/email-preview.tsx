@@ -31,10 +31,10 @@ const supportEmail = 'thegoodopalco@gmail.com'
 const photo = (file: string) => `${baseUrl}/api/media/file/${file.replace(/\.jpg$/, '-768x1024.jpg')}`
 const unsubscribeUrl = `${baseUrl}/api/newsletter/unsubscribe?token=preview`
 
-const sunAndMoon = { productId: '101', slug: 'sun-and-moon-ring-1', name: 'Crystal Opal Ring – Sun and Moon Ring', price: 350, quantity: 1, image: photo('studio-wp-5079-20210819_101835.jpg') }
-const gemini = { productId: '102', slug: 'gemini-ring-1', name: 'Crystal Black Opal Ring – Gemini Ring', price: 300, quantity: 1, image: photo('studio-wp-5076-20210819_102300.jpg') }
-const studs = { productId: '103', slug: 'crystalopal-earrings-bouquet-studs', name: 'Crystal Opal Earrings – Bouquet studs', price: 250, quantity: 2, image: photo('studio-wp-5679-IMG_5903.jpg') }
-const parcel = { productId: '104', slug: 'queensland-boulder-opal-parcel', name: 'Queensland Boulder Opal Parcel 5.40 cts', price: 150, quantity: 1, image: photo('studio-wp-5352-20211104_232926.jpg') }
+const sunAndMoon = { productId: '101', slug: 'sun-and-moon-ring-1', meta: 'Crystal opal · Lightning Ridge', name: 'Crystal Opal Ring – Sun and Moon Ring', price: 350, quantity: 1, image: photo('studio-wp-5079-20210819_101835.jpg') }
+const gemini = { productId: '102', slug: 'gemini-ring-1', meta: 'Black crystal opal · Lightning Ridge', name: 'Crystal Black Opal Ring – Gemini Ring', price: 300, quantity: 1, image: photo('studio-wp-5076-20210819_102300.jpg') }
+const studs = { productId: '103', slug: 'crystalopal-earrings-bouquet-studs', meta: 'Crystal opal · Coober Pedy', name: 'Crystal Opal Earrings – Bouquet studs', price: 250, quantity: 2, image: photo('studio-wp-5679-IMG_5903.jpg') }
+const parcel = { productId: '104', slug: 'queensland-boulder-opal-parcel', meta: 'Boulder opal · Queensland · 5.4 ct', name: 'Queensland Boulder Opal Parcel 5.40 cts', price: 150, quantity: 1, image: photo('studio-wp-5352-20211104_232926.jpg') }
 
 const order: Order = {
   id: 1287,
@@ -56,7 +56,7 @@ const order: Order = {
   createdAt: '2026-11-28T03:12:00.000Z',
   updatedAt: '2026-11-28T03:12:00.000Z',
 }
-const emailOrder = toEmailOrder(order)
+const emailOrder = { ...toEmailOrder(order), items: [sunAndMoon, studs, parcel] }
 
 const enquiry: Enquiry = {
   id: 77,
@@ -143,7 +143,7 @@ const emails: Record<string, ReactElement> = {
     carrier: 'Australia Post',
     customerName: order.customer.name,
     orderNumber: order.orderNumber,
-    pieces: order.items.map(({ name, image, quantity }) => ({ name, image, quantity })),
+    pieces: emailOrder.items.map(({ name, image, quantity, meta }) => ({ name, image, quantity, meta })),
     supportEmail,
     trackingNumber: '33XYZ5012345601000935',
     trackingUrl: 'https://auspost.com.au/mypost/track/details/33XYZ5012345601000935',

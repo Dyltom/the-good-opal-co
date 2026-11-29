@@ -15,7 +15,7 @@ import {
   formatEmailDate,
 } from './email-frame'
 
-const voucherPhotoPath = '/images/studio/opal-macro-coober-pedy.jpg'
+const voucherPhotoPath = '/images/customs/custom-2.jpg'
 
 interface VoucherCardProps {
   amount: number
@@ -26,28 +26,24 @@ interface VoucherCardProps {
 }
 
 export function VoucherCard({ amount, expiresAt, baseUrl, code, forName }: VoucherCardProps) {
-  const label = { color: emailColors.muted, fontFamily: emailSans, fontSize: '11px', letterSpacing: '0.14em', lineHeight: 1.4, margin: 0, textTransform: 'uppercase' } as const
-  const small = { color: emailColors.muted, fontFamily: emailSans, fontSize: '13px', lineHeight: 1.5, margin: 0 } as const
+  const small = { color: emailColors.ink2, fontFamily: emailSans, fontSize: '13.5px', lineHeight: 1.5, margin: 0 } as const
   return (
     <table border={0} cellPadding={0} cellSpacing={0} role="presentation" width="100%" style={{ margin: '8px 0 28px' }}>
       <tbody>
         <tr>
           {baseUrl ? (
-            <td className="gop-plinth gop-voucher-photo" width="160" style={{ backgroundColor: emailColors.plinth, verticalAlign: 'top', width: '160px' }}>
+            <td className="gop-plinth gop-voucher-photo" width="160" style={{ backgroundColor: emailColors.plinth, padding: '20px 0 20px 20px', verticalAlign: 'middle', width: '160px' }}>
               <img
-                className="gop-voucher-photo"
+                className="gop-voucher-img"
                 src={`${baseUrl}${voucherPhotoPath}`}
-                alt=""
-                width="160"
-                style={{ display: 'block', height: 'auto', width: '160px' }}
+                alt="Four cut Australian opals on paper"
+                width="140"
+                style={{ display: 'block', height: 'auto', width: '140px' }}
               />
             </td>
           ) : null}
           <td className="gop-plinth gop-voucher-text" style={{ backgroundColor: emailColors.plinth, padding: '22px 24px', verticalAlign: 'middle' }}>
-            <p className="gop-muted" style={label}>
-              Gift voucher
-            </p>
-            <p className="gop-ink gop-voucher-amount" style={{ color: emailColors.ink, fontFamily: emailSerif, fontSize: '44px', lineHeight: 1.1, margin: '6px 0 4px' }}>
+            <p className="gop-ink gop-voucher-amount" style={{ color: emailColors.ink, fontFamily: emailSerif, fontSize: '44px', lineHeight: 1.1, margin: '0 0 4px' }}>
               {aud(amount)}
             </p>
             <p className="gop-ink" style={{ color: emailColors.ink, fontFamily: emailSerif, fontSize: '17px', fontStyle: 'italic', lineHeight: 1.4, margin: '0 0 14px' }}>
@@ -58,7 +54,7 @@ export function VoucherCard({ amount, expiresAt, baseUrl, code, forName }: Vouch
                 {code}
               </p>
             ) : null}
-            <p className="gop-muted" style={small}>
+            <p className="gop-ink2" style={small}>
               Valid until {formatEmailDate(expiresAt)}
             </p>
           </td>
