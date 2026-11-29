@@ -34,11 +34,10 @@ export function VoucherCard({ amount, expiresAt, baseUrl, code, forName }: Vouch
           {baseUrl ? (
             <td className="gop-plinth gop-voucher-photo" width="160" style={{ backgroundColor: emailColors.plinth, padding: '20px 0 20px 20px', verticalAlign: 'middle', width: '160px' }}>
               <img
-                className="gop-voucher-img"
                 src={`${baseUrl}${voucherPhotoPath}`}
                 alt="Four cut Australian opals on paper"
                 width="140"
-                style={{ display: 'block', height: 'auto', width: '140px' }}
+                style={{ display: 'block', height: 'auto', maxWidth: '140px', width: '100%' }}
               />
             </td>
           ) : null}
@@ -50,7 +49,7 @@ export function VoucherCard({ amount, expiresAt, baseUrl, code, forName }: Vouch
               {forName ? `For ${forName}` : 'The Good Opal Co'}
             </p>
             {code ? (
-              <p className="gop-ink" style={{ color: emailColors.ink, fontFamily: emailMono, fontSize: '19px', fontWeight: 700, letterSpacing: '0.08em', lineHeight: 1.3, margin: '0 0 6px', overflowWrap: 'anywhere' }}>
+              <p className="gop-ink" style={{ color: emailColors.ink, fontFamily: emailMono, fontSize: '19px', fontWeight: 700, letterSpacing: '0.08em', lineHeight: 1.3, margin: '0 0 6px', whiteSpace: 'nowrap' }}>
                 {code}
               </p>
             ) : null}

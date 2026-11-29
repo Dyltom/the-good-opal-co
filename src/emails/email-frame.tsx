@@ -14,9 +14,9 @@ export const emailColors = {
   onInk: '#ffffff',
 } as const
 
-export const emailSans = "'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif"
-export const emailSerif = "'Bodoni Moda', Didot, 'Bodoni 72', Georgia, 'Times New Roman', serif"
-export const emailMono = "Menlo, Consolas, 'Courier New', monospace"
+export const emailSans = 'Schibsted Grotesk, Helvetica Neue, Helvetica, Arial, sans-serif'
+export const emailSerif = 'Bodoni Moda, Didot, Georgia, Times New Roman, serif'
+export const emailMono = 'Menlo, Consolas, Courier New, monospace'
 
 const lightLockDeclarations = [
   ['.gop-page', `background-color: ${emailColors.page}`],
@@ -48,7 +48,6 @@ u + .body .gop-gmail-difference { background: #000000; mix-blend-mode: differenc
   .gop-pad { padding-left: 16px !important; padding-right: 16px !important; }
   .gop-h1 { font-size: 28px !important; }
   .gop-voucher-photo { width: 112px !important; padding-left: 16px !important; }
-  .gop-voucher-img { width: 96px !important; }
   .gop-voucher-text { padding: 18px 16px !important; }
   .gop-voucher-amount { font-size: 34px !important; }
   .gop-band-copy { padding: 28px 16px 36px !important; }
@@ -139,7 +138,7 @@ export function EmailButton({ href, children, label }: { href: string; children:
     <table {...table} style={{ margin: '28px 0' }}>
       <tbody>
         <tr>
-          <td className="gop-btn" align="center" style={{ backgroundColor: emailColors.ink, borderRadius: '2px', padding: '14px 22px' }}>
+          <td className="gop-btn" align="center" style={{ backgroundColor: emailColors.ink, border: `1px solid ${emailColors.ink}`, borderRadius: '2px', padding: '14px 22px' }}>
             <a
               href={href}
               aria-label={label}
@@ -361,15 +360,30 @@ type OrderStep = (typeof orderSteps)[number]
 
 export function OrderProgress({ current }: { current: OrderStep }) {
   const reached = orderSteps.indexOf(current)
+  const bar = { fontSize: '2px', height: '2px', lineHeight: '2px' } as const
   return (
     <table {...table} width="100%" style={{ margin: '28px 0 36px' }}>
       <tbody>
         <tr>
           {orderSteps.map((step, index) => {
-            const isCurrent = index === reached
-            const lineColor = isCurrent ? emailColors.accent : index < reached ? emailColors.ink : emailColors.rule
+            const segment =
+              index === reached
+                ? { backgroundColor: emailColors.accent }
+                : index < reached
+                  ? { borderTop: `2px solid ${emailColors.ink}`, fontSize: 0, height: 0, lineHeight: 0 }
+                  : { backgroundColor: emailColors.rule }
             return (
-              <td key={step} width="25%" style={{ borderTop: `2px solid ${lineColor}`, padding: '10px 0 0', verticalAlign: 'top', width: '25%' }}>
+              <td key={step} width="25%" height={index < reached ? 0 : 2} style={{ ...bar, ...segment, width: '25%' }}>
+                &nbsp;
+              </td>
+            )
+          })}
+        </tr>
+        <tr>
+          {orderSteps.map((step, index) => {
+            const isCurrent = index === reached
+            return (
+              <td key={step} style={{ padding: '10px 0 0', verticalAlign: 'top' }}>
                 <span
                   className={isCurrent ? 'gop-accent' : 'gop-ink3'}
                   style={{
@@ -393,8 +407,8 @@ export function OrderProgress({ current }: { current: OrderStep }) {
   )
 }
 
-export function Totals({ rows, total }: { rows: (readonly [string, string] | null | false | undefined)[]; total: readonly [string, string] }) {
-  const shown = rows.filter((row): row is readonly [string, string] => Boolean(row))
+export function Totals({ rows, total }: { rows: (readonly [ReactNode, string] | null | false | undefined)[]; total: readonly [string, string] }) {
+  const shown = rows.filter((row): row is readonly [ReactNode, string] => Boolean(row))
   const cell = { color: emailColors.ink2, fontFamily: emailSans, fontSize: '15px', lineHeight: 1.5, padding: '4px 0' } as const
   const strong = { ...headingType, borderTop: `1px solid ${emailColors.strongRule}`, color: emailColors.ink, fontSize: '20px', lineHeight: 1.3, padding: '14px 0 0' } as const
   return (
@@ -403,8 +417,8 @@ export function Totals({ rows, total }: { rows: (readonly [string, string] | nul
         <tr>
           <td colSpan={2} style={{ fontSize: 0, height: '12px', lineHeight: 0 }}>&nbsp;</td>
         </tr>
-        {shown.map(([label, amount]) => (
-          <tr key={label}>
+        {shown.map(([label, amount], index) => (
+          <tr key={index}>
             <td className="gop-ink2" style={cell}>{label}</td>
             <td className="gop-ink2" align="right" style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>{amount}</td>
           </tr>

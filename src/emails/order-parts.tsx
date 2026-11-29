@@ -38,7 +38,7 @@ export function OrderSummary({ order, baseUrl }: { order: EmailOrder; baseUrl: s
         rows={[
           ['Subtotal', aud(order.subtotal)],
           ['Shipping', order.shipping === 0 ? 'Free' : aud(order.shipping)],
-          order.giftVoucher ? [`Gift voucher ${order.giftVoucher.code}`, `−${aud(order.giftVoucher.amount)}`] : null,
+          order.giftVoucher ? [<>Gift voucher <span style={{ whiteSpace: 'nowrap' }}>{order.giftVoucher.code}</span></>, `−${aud(order.giftVoucher.amount)}`] : null,
           order.discount ? ['Welcome code', `−${aud(order.discount)}`] : null,
         ]}
         total={['Total', `${aud(order.total)} ${order.currency}`]}
