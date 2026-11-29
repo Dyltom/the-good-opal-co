@@ -590,14 +590,14 @@ export const metals: readonly ConfigOption<RingConfig['metal']>[] = [
     id: 'sterling-silver',
     label: 'Sterling silver',
     detail: 'Bright, cool finish',
-    colour: '#d8d8d4',
+    colour: '#dfe1e4',
   },
-  { id: '9ct-gold', label: '9ct gold', detail: 'Warm yellow gold', colour: '#d6b15a' },
-  { id: '14k-gold', label: '14K gold', detail: 'Richer yellow gold', colour: '#d4a846' },
-  { id: '18k-gold', label: '18K gold', detail: 'Deepest yellow gold', colour: '#d9ad42' },
-  { id: 'white-gold', label: '9ct white gold', detail: 'Cool polished finish', colour: '#ddd9cf' },
-  { id: 'rose-gold', label: '9ct rose gold', detail: 'Soft blush tone', colour: '#c98f7a' },
-  { id: 'platinum', label: 'Platinum', detail: 'Dense pale lustre', colour: '#e4e3df' },
+  { id: '9ct-gold', label: '9ct gold', detail: 'Warm yellow gold', colour: '#dfd094' },
+  { id: '14k-gold', label: '14K gold', detail: 'Richer yellow gold', colour: '#e5c267' },
+  { id: '18k-gold', label: '18K gold', detail: 'Deepest yellow gold', colour: '#efb83c' },
+  { id: 'white-gold', label: '9ct white gold', detail: 'Cool polished finish', colour: '#e3dfd5' },
+  { id: 'rose-gold', label: '9ct rose gold', detail: 'Soft blush tone', colour: '#dfa18c' },
+  { id: 'platinum', label: 'Platinum', detail: 'Dense pale lustre', colour: '#d4d7dc' },
 ]
 
 export const stones: readonly ConfigOption<RingConfig['stone']>[] = [

@@ -236,13 +236,13 @@ class ApprovedAssetErrorBoundary extends Component<
 }
 
 const metalColours: Record<RingConfig['metal'], string> = {
-  'sterling-silver': '#e8e7e4',
-  '9ct-gold': '#d7b25f',
-  '14k-gold': '#ddb658',
-  '18k-gold': '#e4b743',
-  'white-gold': '#e7e5de',
-  'rose-gold': '#d49581',
-  platinum: '#ebeae6',
+  'sterling-silver': '#dfe1e4',
+  '9ct-gold': '#dfd094',
+  '14k-gold': '#e5c267',
+  '18k-gold': '#efb83c',
+  'white-gold': '#e3dfd5',
+  'rose-gold': '#dfa18c',
+  platinum: '#d4d7dc',
 }
 
 function useMetalSurfaceMaps(finish: MetalFinishId): MetalSurfaceMaps | null {
@@ -366,7 +366,7 @@ function MetalMaterial({
   const calibratedRoughness = Math.min(0.54, baseRoughness * finishPreset.roughnessMultiplier)
   return (
     <meshPhysicalMaterial
-      color={metalColours[metal]}
+      color={vertexColors ? '#ffffff' : metalColours[metal]}
       flatShading={flatShading}
       metalness={isSterlingSilver ? 0.96 : 0.98}
       roughness={calibratedRoughness}
@@ -425,31 +425,31 @@ function SolderGrainMaterial({
   tone: number
 }) {
   const solderColour: Record<RingConfig['metal'], string> = {
-    'sterling-silver': '#eceae3',
-    '9ct-gold': '#d4ae5b',
-    '14k-gold': '#dab458',
-    '18k-gold': '#e2b644',
-    'white-gold': '#e3e1da',
-    'rose-gold': '#cf927e',
-    platinum: '#e8e7e2',
+    'sterling-silver': '#e3e5e8',
+    '9ct-gold': '#dbcb8f',
+    '14k-gold': '#e2be62',
+    '18k-gold': '#ecb538',
+    'white-gold': '#e0dcd2',
+    'rose-gold': '#db9d88',
+    platinum: '#d2d5da',
   }
   const organicSolderColour: Record<RingConfig['metal'], string> = {
-    'sterling-silver': '#e8e6df',
-    '9ct-gold': '#cea855',
-    '14k-gold': '#d4ad51',
-    '18k-gold': '#ddb140',
-    'white-gold': '#dfddd6',
-    'rose-gold': '#ca8d79',
-    platinum: '#e4e3de',
+    'sterling-silver': '#dde0e3',
+    '9ct-gold': '#d4c488',
+    '14k-gold': '#dbb75c',
+    '18k-gold': '#e5ae34',
+    'white-gold': '#dad6cc',
+    'rose-gold': '#d49681',
+    platinum: '#cbd0d6',
   }
   const facetedSolderColour: Record<RingConfig['metal'], string> = {
-    'sterling-silver': '#eae8e1',
-    '9ct-gold': '#d0aa57',
-    '14k-gold': '#d6af53',
-    '18k-gold': '#dfb342',
-    'white-gold': '#e1dfd8',
-    'rose-gold': '#cc8f7b',
-    platinum: '#e6e5e0',
+    'sterling-silver': '#e0e2e5',
+    '9ct-gold': '#d7c78b',
+    '14k-gold': '#deba5f',
+    '18k-gold': '#e8b136',
+    'white-gold': '#ddd9cf',
+    'rose-gold': '#d79984',
+    platinum: '#ced2d8',
   }
 
   const colour = new Color(
@@ -1024,18 +1024,18 @@ function OpalCabochon({
   if (usesProductPhoto) {
     return (
       <group>
-        <mesh castShadow geometry={geometry} receiveShadow>
+        <mesh castShadow geometry={geometry}>
           <meshPhysicalMaterial
             attach="material-0"
             map={photoTexture}
             color="#ffffff"
             clearcoat={0.94}
             clearcoatRoughness={0.045}
-            envMapIntensity={0.95}
+            envMapIntensity={0.38}
             ior={1.45}
             metalness={0}
             roughness={0.14}
-            specularIntensity={0.88}
+            specularIntensity={0.58}
             toneMapped={false}
           />
           <meshPhysicalMaterial
@@ -1060,7 +1060,7 @@ function OpalCabochon({
 
   return (
     <group>
-      <mesh castShadow geometry={geometry} receiveShadow>
+      <mesh castShadow geometry={geometry}>
         <meshPhysicalMaterial
           attach="material-0"
           map={texture}
@@ -1493,7 +1493,7 @@ function SettingBase({
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <mesh castShadow geometry={geometry} receiveShadow>
+    <mesh castShadow geometry={geometry}>
       <MetalMaterial finish={metalFinish} metal={config.metal} roughness={0.34} />
     </mesh>
   )
@@ -1555,7 +1555,7 @@ function BezelWall({
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <mesh castShadow geometry={geometry} receiveShadow>
+    <mesh castShadow geometry={geometry}>
       {finish === 'patina' ? (
         <PatinaMaterial metal={config.metal} recessFinish={recessFinish} />
       ) : (
@@ -1626,7 +1626,7 @@ function ProfiledBezelLip({
       : 0.17
 
   return (
-    <mesh castShadow geometry={geometry} receiveShadow>
+    <mesh castShadow geometry={geometry}>
       <meshPhysicalMaterial
         attach="material-0"
         color={usesOxidizedSilverRail ? '#ece9e1' : metalColours[config.metal]}
@@ -1672,7 +1672,7 @@ function HaloSupport({
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <mesh castShadow geometry={geometry} receiveShadow>
+    <mesh castShadow geometry={geometry}>
       <SolderSupportMaterial metal={config.metal} recessFinish={recessFinish} />
     </mesh>
   )
@@ -1743,7 +1743,7 @@ function SolderBridges({
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <mesh castShadow geometry={geometry} receiveShadow>
+    <mesh castShadow geometry={geometry}>
       <SolderBridgeMaterial metal={metal} />
     </mesh>
   )
@@ -1809,10 +1809,10 @@ function ClawProngs({
     <>
       {geometries.map(({ key, tube, tip }) => (
         <group key={key}>
-          <mesh castShadow geometry={tube} receiveShadow>
+          <mesh castShadow geometry={tube}>
             <MetalMaterial finish={metalFinish} metal={config.metal} />
           </mesh>
-          <mesh castShadow position={tip} receiveShadow scale={[1, 1, 0.7]}>
+          <mesh castShadow position={tip} scale={[1, 1, 0.7]}>
             <sphereGeometry args={[prongRadius, 16, 12]} />
             <MetalMaterial finish={metalFinish} metal={config.metal} />
           </mesh>
@@ -2085,7 +2085,6 @@ function Setting({
                 >
                   <mesh
                     castShadow
-                    receiveShadow
                     rotation={usesHandmadeSurface ? [grainTiltX, grainTiltY, 0] : undefined}
                   >
                     {profile.beadPrimitive === 'rounded-granule' && (
@@ -2254,10 +2253,12 @@ function RingShank({
       const toCentre = new Vector3(-point.x, -point.y, 0)
       if (inPlaneNormal.dot(toCentre) < 0) inPlaneNormal.multiplyScalar(-1)
       const blend = getShoulderBlendProgress(progress, curveLength, shoulderBlendLengthMm)
+      const forgeFactor =
+        metalFinish === 'polished' ? 0.3 : metalFinish === 'hammered' ? 1.35 : 0.65
       const widthForge =
         1 +
-        Math.sin(progress * Math.PI * 10 + 0.35) * shankForgedVariation +
-        Math.sin(progress * Math.PI * 22 - 0.4) * shankForgedVariation * 0.35
+        Math.sin(progress * Math.PI * 10 + 0.35) * shankForgedVariation * forgeFactor +
+        Math.sin(progress * Math.PI * 22 - 0.4) * shankForgedVariation * forgeFactor * 0.35
       const localHalfWidth = (shoulderRadius + (tubeRadius - shoulderRadius) * blend) * widthForge
       const localHalfDepth = shoulderDepth + (tubeDepth - shoulderDepth) * blend
 
@@ -2341,7 +2342,7 @@ function RingShank({
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <mesh castShadow geometry={geometry} receiveShadow>
+    <mesh castShadow geometry={geometry}>
       <MetalMaterial
         finish={metalFinish}
         metal={metal}
@@ -2581,7 +2582,7 @@ function ApprovedRingModel({
     model.traverse((object) => {
       if (!(object instanceof Mesh)) return
       object.castShadow = true
-      object.receiveShadow = true
+      object.receiveShadow = false
       object.material = Array.isArray(object.material)
         ? object.material.map(replaceMaterial)
         : replaceMaterial(object.material)
@@ -2683,7 +2684,7 @@ function StudioGroundShadow({
   backdrop,
   bandWidth = 'classic',
   config,
-  lightAngle = 0,
+  keyLightPosition,
   selectedOpal,
   shadowColor,
   shadowOpacity,
@@ -2691,7 +2692,7 @@ function StudioGroundShadow({
   backdrop: StudioBackdropId
   bandWidth?: BandWidthId
   config: RingConfig
-  lightAngle?: number
+  keyLightPosition: readonly [number, number, number]
   selectedOpal?: BuilderOpal
   shadowColor: string
   shadowOpacity: number
@@ -2709,56 +2710,78 @@ function StudioGroundShadow({
   useEffect(() => () => surfaceTextures?.dispose(), [surfaceTextures])
   useEffect(() => () => softShadowTexture?.dispose(), [softShadowTexture])
 
-  const radians = (lightAngle * Math.PI) / 180
-  const contactWidth = Math.max(1.25, measurements.outerRadius * 1.55)
-  const contactDepth = Math.max(0.46, styleProfile.shankRadius * widthScale * 5.2)
-  const penumbraWidth = contactWidth * 1.85
-  const penumbraDepth = Math.max(1.35, contactDepth * 2.55)
-  const penumbraOffsetX = -Math.sin(radians) * 0.28
-  const penumbraOffsetZ = -Math.cos(radians) * 0.08 - 0.02
-  const contactOpacity = Math.min(0.62, shadowOpacity * 2.35)
-  const penumbraOpacity = Math.min(0.32, shadowOpacity * 1.15)
+  // Project cast shadow cleanly opposite the overhead key light vector
+  const [kx, ky, kz] = keyLightPosition
+  const invY = 1 / Math.max(4, ky)
+  const castShiftX = -kx * invY * 1.15
+  const castShiftZ = -kz * invY * 1.15
+
+  const contactWidth = Math.max(0.86, measurements.outerRadius * 0.96)
+  const contactDepth = Math.max(0.28, styleProfile.shankRadius * widthScale * 3.4)
+  const midWidth = contactWidth * 1.65
+  const midDepth = Math.max(0.82, contactDepth * 2.4)
+  const headShadowWidth = Math.max(1.55, measurements.outerRadius * 1.85)
+  const headShadowDepth = Math.max(1.35, measurements.outerRadius * 1.55)
+
+  const contactOpacity = Math.min(0.66, shadowOpacity * 3.1)
+  const midOpacity = Math.min(0.36, shadowOpacity * 1.65)
+  const headOpacity = Math.min(0.24, shadowOpacity * 1.1)
 
   return (
     <group position={[0, groundY, 0]}>
       {surfaceTextures && (
         <mesh position={[0, -0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[4.4, 64]} />
+          <circleGeometry args={[4.6, 64]} />
           <meshStandardMaterial
             alphaMap={surfaceTextures.alphaMap}
             bumpMap={surfaceTextures.bumpMap}
-            bumpScale={backdrop === 'slate' ? 0.014 : 0.005}
+            bumpScale={backdrop === 'slate' ? 0.012 : 0.004}
             depthWrite={false}
             map={surfaceTextures.map}
-            metalness={backdrop === 'slate' ? 0.08 : 0.02}
-            roughness={backdrop === 'slate' ? 0.88 : 0.92}
+            metalness={backdrop === 'slate' ? 0.06 : 0.01}
+            roughness={backdrop === 'slate' ? 0.9 : 0.94}
             transparent
           />
         </mesh>
       )}
       {softShadowTexture && (
         <>
-          {/* Wide, creamy diffused overhead softbox penumbra that glides with lightAngle */}
+          {/* Layer 1: Wide softbox shadow projected from the upright opal head opposite keyLight */}
           <mesh
-            position={[penumbraOffsetX, 0.001, penumbraOffsetZ]}
+            position={[castShiftX * 1.35, 0.001, castShiftZ * 1.35]}
             rotation={[-Math.PI / 2, 0, 0]}
-            scale={[penumbraWidth, penumbraDepth, 1]}
+            scale={[headShadowWidth, headShadowDepth, 1]}
             renderOrder={1}
           >
             <planeGeometry args={[1, 1]} />
             <meshBasicMaterial
               depthWrite={false}
               map={softShadowTexture}
-              opacity={penumbraOpacity}
+              opacity={headOpacity}
               transparent
             />
           </mesh>
-          {/* Tight physical contact occlusion directly beneath the resting band curve */}
+          {/* Layer 2: Soft directional ring-arch penumbra */}
           <mesh
-            position={[0, 0.003, 0]}
+            position={[castShiftX * 0.45, 0.002, castShiftZ * 0.45]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[midWidth, midDepth, 1]}
+            renderOrder={2}
+          >
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              depthWrite={false}
+              map={softShadowTexture}
+              opacity={midOpacity}
+              transparent
+            />
+          </mesh>
+          {/* Layer 3: Tight physical contact occlusion directly beneath the resting band tangent */}
+          <mesh
+            position={[0, 0.004, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
             scale={[contactWidth, contactDepth, 1]}
-            renderOrder={2}
+            renderOrder={3}
           >
             <planeGeometry args={[1, 1]} />
             <meshBasicMaterial
@@ -2809,6 +2832,14 @@ export function RingScene({
     const sin = Math.sin(radians)
     return [baseX * cos + baseZ * sin, baseY, -baseX * sin + baseZ * cos]
   }, [lightAngle, studioPreset.keyPosition])
+  const rimLightPosition = useMemo((): [number, number, number] => {
+    const radians = (lightAngle * 0.65 * Math.PI) / 180
+    const cos = Math.cos(radians)
+    const sin = Math.sin(radians)
+    const baseX = 0.6
+    const baseZ = 3.2
+    return [baseX * cos + baseZ * sin, -2.2, -baseX * sin + baseZ * cos]
+  }, [lightAngle])
   const [approvedFramingState, setApprovedFramingState] = useState<{
     framing: ApprovedAssetFraming
     key: string
@@ -2882,7 +2913,7 @@ export function RingScene({
   )
   const activeFramingTarget: CameraVector =
     view === 'inside'
-      ? [0, -0.14, 0]
+      ? [0, -0.18, 0]
       : view === 'macro'
         ? [0, 0.72, 0]
         : (approvedFraming?.target ?? framingTarget)
@@ -2932,7 +2963,9 @@ export function RingScene({
         position={keyLightPosition}
         intensity={studioPreset.keyIntensity}
         color={studioPreset.keyColor}
-        shadow-bias={-0.00015}
+        shadow-bias={-0.0001}
+        shadow-normalBias={0.035}
+        shadow-radius={4}
         shadow-camera-bottom={-2.2}
         shadow-camera-far={16}
         shadow-camera-left={-2.2}
@@ -2948,7 +2981,7 @@ export function RingScene({
         color={studioPreset.fillColor}
       />
       <pointLight
-        position={[0.6, -2.2, 3.2]}
+        position={rimLightPosition}
         intensity={studioPreset.rimIntensity}
         color={studioPreset.rimColor}
       />
@@ -2999,17 +3032,15 @@ export function RingScene({
         />
       )}
 
-      {view !== 'front' && (
-        <StudioGroundShadow
-          backdrop={backdrop}
-          bandWidth={bandWidth}
-          config={config}
-          lightAngle={lightAngle}
-          selectedOpal={renderedOpal}
-          shadowColor={studioPreset.shadowColor}
-          shadowOpacity={studioPreset.shadowOpacity}
-        />
-      )}
+      <StudioGroundShadow
+        backdrop={backdrop}
+        bandWidth={bandWidth}
+        config={config}
+        keyLightPosition={keyLightPosition}
+        selectedOpal={renderedOpal}
+        shadowColor={studioPreset.shadowColor}
+        shadowOpacity={view === 'front' ? studioPreset.shadowOpacity * 0.75 : studioPreset.shadowOpacity}
+      />
 
       <Environment key={backdrop} resolution={lowPowerMode ? 128 : 256}>
         {/* Continuous 360-degree luminous silk light-tent dome — eliminates black reflection voids on curved gold & silver */}
@@ -3043,57 +3074,66 @@ export function RingScene({
           position={[-0.8, 0.8, 6.2]}
           scale={[9.5, 6.0, 1]}
         />
-        {/* Crisp overhead back-rim catchlight separating metal edge from backdrop */}
+        {/* Broad overhead back-rim catchlight separating metal edge from backdrop */}
         <Lightformer
           form="rect"
-          intensity={studioPreset.isDark ? 3.2 : 2.75}
+          intensity={studioPreset.isDark ? 3.2 : 2.6}
           color="#ffffff"
           position={[0.3, 4.6, -4.6]}
           rotation={[Math.PI / 5, 0, 0]}
-          scale={[7.5, 1.6, 1]}
+          scale={[7.5, 1.8, 1]}
         />
         {/* Cool studio sky wrap diffuser (left) */}
         <Lightformer
           form="rect"
-          intensity={1.9}
-          color="#ebf4f8"
-          position={[-5.4, 1.2, 1.6]}
+          intensity={1.95}
+          color="#edf4f8"
+          position={[-5.4, 1.4, 1.8]}
           rotation={[0, Math.PI / 2.1, 0]}
-          scale={[6.5, 3.6, 1]}
+          scale={[7.2, 4.2, 1]}
         />
         {/* Warm champagne bounce diffuser (right) */}
         <Lightformer
           form="rect"
-          intensity={1.8}
-          color="#ffefd4"
-          position={[5.4, 0.8, 1.6]}
+          intensity={1.85}
+          color="#fff1da"
+          position={[5.4, 1.0, 1.8]}
           rotation={[0, -Math.PI / 2.1, 0]}
-          scale={[6.5, 3.6, 1]}
+          scale={[7.2, 4.2, 1]}
         />
-        {/* Sculptural negative-fill studio flags (gobos) for crisp silver & gold edge definition */}
+        {/* Soft upper-front silk fill eliminating concave inner-shoulder dark spots */}
         <Lightformer
           form="rect"
-          intensity={0.32}
-          color={studioPreset.isDark ? '#24272d' : '#34322e'}
-          position={[-4.2, 1.6, 4.2]}
-          rotation={[0, Math.PI / 4, 0]}
-          scale={[1.05, 4.4, 1]}
+          intensity={studioPreset.isDark ? 1.45 : 1.3}
+          color="#f7f2ea"
+          position={[2.8, 3.2, 4.8]}
+          rotation={[Math.PI / 8, -Math.PI / 6, 0]}
+          scale={[5.4, 2.8, 1]}
+        />
+        {/* Silky mid-pewter studio contour flags — crisp metallic modelling with zero dark blotches */}
+        <Lightformer
+          form="rect"
+          intensity={0.68}
+          color={studioPreset.isDark ? '#4a505c' : '#736f68'}
+          position={[-4.6, 2.0, 3.6]}
+          rotation={[0, Math.PI / 3.4, 0]}
+          scale={[0.85, 4.4, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.32}
-          color={studioPreset.isDark ? '#24272d' : '#34322e'}
-          position={[4.2, 2.2, 3.8]}
-          rotation={[0, -Math.PI / 4, 0]}
-          scale={[1.0, 4.2, 1]}
+          intensity={0.58}
+          color={studioPreset.isDark ? '#464d59' : '#656970'}
+          position={[5.0, 1.4, -2.6]}
+          rotation={[0, -Math.PI / 1.55, 0]}
+          scale={[1.05, 4.8, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.3}
-          color={studioPreset.isDark ? '#24272d' : '#3a3834'}
-          position={[0, 3.6, 5.6]}
-          rotation={[Math.PI / 10, 0, 0]}
-          scale={[5.0, 0.55, 1]}
+          intensity={0.62}
+          color={studioPreset.isDark ? '#4a505c' : '#76726a'}
+          position={[-0.6, 4.0, 5.4]}
+          rotation={[Math.PI / 9, 0, 0]}
+          scale={[4.6, 0.48, 1]}
         />
       </Environment>
 

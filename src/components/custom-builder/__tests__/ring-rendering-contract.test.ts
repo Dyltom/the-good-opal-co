@@ -63,10 +63,12 @@ describe('photoreal ring rendering contract', () => {
   })
 
   test('uses colour-managed PBR metals with studio lighting and soft ground shadows', () => {
+    expect(sceneSource).toContain("color={vertexColors ? '#ffffff' : metalColours[metal]}")
     expect(sceneSource).toContain('metalness={isSterlingSilver ? 0.96 : 0.98}')
     expect(sceneSource).toContain('envMapIntensity={isSterlingSilver ? 1.15 : 1.24}')
     expect(sceneSource).toContain('gl.toneMapping = ACESFilmicToneMapping')
     expect(sceneSource).toContain('shadows={{ type: PCFShadowMap }}')
+    expect(sceneSource).toContain('shadow-normalBias={0.035}')
     expect(sceneSource).toContain('<Environment key={backdrop} resolution={lowPowerMode ? 128 : 256}>')
     expect(sceneSource).toContain('color={studioPreset.envDomeColor}')
     expect(sceneSource).toContain('<StudioGroundShadow')
