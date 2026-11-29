@@ -10,9 +10,13 @@ import { metals, opalPlacementFromConfig, ringStyles } from './config'
 import type { BuilderOpal, RingConfig } from './config'
 import { OpalFaceImage } from './OpalFaceImage'
 import {
+  bandWidthPresets,
   metalFinishPresets,
+  recessFinishPresets,
+  type BandWidthId,
   type EngravingFontId,
   type MetalFinishId,
+  type RecessFinishId,
 } from './procedural-textures'
 
 export interface RingSizeRow {
@@ -61,7 +65,9 @@ export interface SavedDesignConcept {
   id: string
   createdAt: number
   config: RingConfig
+  bandWidth?: BandWidthId
   metalFinish: MetalFinishId
+  recessFinish?: RecessFinishId
   engravingText: string
   engravingFont: EngravingFontId
   description: string
@@ -145,17 +151,91 @@ function getStoneMmDimensions(
   }
 }
 
+function buildStoneSvgPath(
+  shape: RingConfig['shape'],
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number
+): string {
+  const pts: string[] = []
+  const steps = 48
+  for (let i = 0; i < steps; i += 1) {
+    const t = (i / steps) * Math.PI * 2
+    let x = Math.cos(t) * rx
+    let y = Math.sin(t) * ry
+
+    if (shape === 'pear') {
+      // Teardrop / pear pointing toward fingertip (top = -y)
+      const ny = Math.sin(t)
+      const taper = ny < 0 ? 1 - Math.abs(ny) * 0.44 : 1 + ny * 0.08
+      x = Math.cos(t) * rx * taper
+      y = ny * ry
+    } else if (shape === 'cushion') {
+      const cos = Math.cos(t)
+      const sin = Math.sin(t)
+      x = Math.sign(cos) * Math.pow(Math.abs(cos), 0.72) * rx
+      y = Math.sign(sin) * Math.pow(Math.abs(sin), 0.72) * ry
+    } else if (shape === 'heart') {
+      // Classic parametric heart normalized to rx/ry
+      const hx = 16 * Math.pow(Math.sin(t), 3)
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+      x = (hx / 16.5) * rx
+      y = (hy / 15.5) * ry
+    }
+
+    pts.push(`${i === 0 ? 'M' : 'L'} ${(cx + x).toFixed(2)} ${(cy + y).toFixed(2)}`)
+  }
+  return `${pts.join(' ')} Z`
+}
+
+function buildGranulePoints(
+  shape: RingConfig['shape'],
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  count = 18
+): Array<{ cx: number; cy: number }> {
+  return Array.from({ length: count }, (_, i) => {
+    const t = (i / count) * Math.PI * 2
+    let x = Math.cos(t) * rx
+    let y = Math.sin(t) * ry
+    if (shape === 'pear') {
+      const ny = Math.sin(t)
+      const taper = ny < 0 ? 1 - Math.abs(ny) * 0.44 : 1 + ny * 0.08
+      x = Math.cos(t) * rx * taper
+      y = ny * ry
+    } else if (shape === 'cushion') {
+      const cos = Math.cos(t)
+      const sin = Math.sin(t)
+      x = Math.sign(cos) * Math.pow(Math.abs(cos), 0.72) * rx
+      y = Math.sign(sin) * Math.pow(Math.abs(sin), 0.72) * ry
+    } else if (shape === 'heart') {
+      const hx = 16 * Math.pow(Math.sin(t), 3)
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+      x = (hx / 16.5) * rx
+      y = (hy / 15.5) * ry
+    }
+    return { cx: cx + x, cy: cy + y }
+  })
+}
+
 export function AtelierHandPreviewModal({
+  bandWidth = 'classic',
   config,
   metalFinish,
   onClose,
   onSelectMetal,
+  recessFinish = 'patina',
   selectedOpal,
 }: {
+  bandWidth?: BandWidthId
   config: RingConfig
   metalFinish: MetalFinishId
   onClose: () => void
   onSelectMetal?: (metal: RingConfig['metal']) => void
+  recessFinish?: RecessFinishId
   selectedOpal?: BuilderOpal
 }) {
   const [skinToneId, setSkinToneId] = useState<(typeof SKIN_TONES)[number]['id']>('warm-sand')
@@ -164,6 +244,7 @@ export function AtelierHandPreviewModal({
   const { widthMm, lengthMm, measured } = getStoneMmDimensions(config, selectedOpal)
   const metalPalette = METAL_HAND_COLOURS[config.metal]
   const styleOption = ringStyles.find((item) => item.id === config.style) ?? ringStyles[0]!
+  const bandScale = bandWidthPresets[bandWidth].widthScale
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -173,24 +254,36 @@ export function AtelierHandPreviewModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  // True proportional pixel scale inside 260×310 hand studio stage (5.2px per mm)
+  // True proportional pixel scale inside 260×300 hand studio stage (5.2px per mm)
   const pxPerMm = 5.2
   const fingerWidthPx = Math.min(118, Math.max(76, sizeRow.diameterMm * pxPerMm))
   const stoneWidthPx = Math.min(82, Math.max(28, widthMm * pxPerMm))
   const stoneHeightPx = Math.min(102, Math.max(28, lengthMm * pxPerMm))
   const coveragePct = Math.min(98, Math.round((widthMm / sizeRow.diameterMm) * 100))
-  const bandHeightPx = config.band === 'chunky' ? 16 : 11
+  const bandHeightPx = Math.round((config.band === 'chunky' ? 15 : 11) * bandScale)
   const isBeaded = styleOption.setting === 'beaded'
   const isClaw = styleOption.setting.startsWith('claw')
+  const stoneRx = stoneWidthPx / 2
+  const stoneRy = stoneHeightPx / 2
 
+  const shadowPath = buildStoneSvgPath(
+    config.shape,
+    133,
+    196,
+    stoneRx + (isBeaded ? 9 : 6),
+    stoneRy + (isBeaded ? 9 : 6)
+  )
+  const haloBackingPath = buildStoneSvgPath(config.shape, 130, 192, stoneRx + 8, stoneRy + 8)
+  const bezelPath = buildStoneSvgPath(
+    config.shape,
+    130,
+    192,
+    stoneRx + (isClaw ? 1.5 : 4),
+    stoneRy + (isClaw ? 1.5 : 4)
+  )
+  const stonePath = buildStoneSvgPath(config.shape, 130, 192, stoneRx, stoneRy)
   const granuleDots = isBeaded
-    ? Array.from({ length: 18 }, (_, i) => {
-        const theta = (i / 18) * Math.PI * 2
-        return {
-          cx: 130 + Math.cos(theta) * (stoneWidthPx / 2 + 5.5),
-          cy: 192 + Math.sin(theta) * (stoneHeightPx / 2 + 5.5),
-        }
-      })
+    ? buildGranulePoints(config.shape, 130, 192, stoneRx + 5.5, stoneRy + 5.5, 18)
     : []
 
   const modal = (
@@ -301,15 +394,8 @@ export function AtelierHandPreviewModal({
                   strokeWidth="1.2"
                 />
 
-                {/* Soft ring shadow on skin */}
-                <ellipse
-                  cx="133"
-                  cy="196"
-                  rx={stoneWidthPx / 2 + (isBeaded ? 9 : 6)}
-                  ry={stoneHeightPx / 2 + (isBeaded ? 9 : 6)}
-                  fill="#1c1813"
-                  fillOpacity="0.2"
-                />
+                {/* Soft ring shadow on skin matching actual stone silhouette */}
+                <path d={shadowPath} fill="#1c1813" fillOpacity="0.2" />
 
                 {/* Ring band wrapping finger */}
                 <rect
@@ -323,23 +409,17 @@ export function AtelierHandPreviewModal({
                   strokeWidth="0.9"
                 />
 
-                {/* Oxidized halo backing for granulated styles */}
+                {/* Oxidized or bright halo backing for granulated styles */}
                 {isBeaded && (
-                  <ellipse
-                    cx="130"
-                    cy="192"
-                    rx={stoneWidthPx / 2 + 8}
-                    ry={stoneHeightPx / 2 + 8}
-                    fill="#1d1b18"
+                  <path
+                    d={haloBackingPath}
+                    fill={recessFinish === 'bright' ? metalPalette.mid : '#1d1b18'}
                   />
                 )}
 
-                {/* Bezel or claw metallic cup */}
-                <ellipse
-                  cx="130"
-                  cy="192"
-                  rx={stoneWidthPx / 2 + (isClaw ? 1.5 : 4)}
-                  ry={stoneHeightPx / 2 + (isClaw ? 1.5 : 4)}
+                {/* Bezel or claw metallic cup matching actual silhouette */}
+                <path
+                  d={bezelPath}
                   fill="url(#metal-band-grad)"
                   stroke={metalPalette.dark}
                   strokeWidth="1"
@@ -358,15 +438,19 @@ export function AtelierHandPreviewModal({
                   />
                 ))}
 
-                {/* Fallback procedural opal ellipse if no store photo selected */}
+                {/* Fallback procedural opal silhouette if no store photo selected */}
                 {!selectedOpal && (
-                  <ellipse
-                    cx="130"
-                    cy="192"
-                    rx={stoneWidthPx / 2}
-                    ry={stoneHeightPx / 2}
-                    fill="#1c5064"
-                  />
+                  <>
+                    <path d={stonePath} fill="#1c5064" />
+                    <ellipse
+                      cx={130 - stoneRx * 0.22}
+                      cy={192 - stoneRy * 0.25}
+                      rx={stoneRx * 0.34}
+                      ry={stoneRy * 0.22}
+                      fill="#7ef2dc"
+                      fillOpacity="0.34"
+                    />
+                  </>
                 )}
 
                 {/* Claw prongs overlay */}
@@ -500,8 +584,11 @@ export function AtelierHandPreviewModal({
             </div>
 
             <p className="text-xs leading-5 text-ink-2">
-              Showing {styleOption.label} in {metalFinishPresets[metalFinish].label.toLowerCase()}{' '}
-              finish ({measured ? 'measured stone proportions' : 'estimated guide proportions'}).
+              Showing {styleOption.label} ({bandWidthPresets[bandWidth].label.toLowerCase()}{' '}
+              {bandWidthPresets[bandWidth].mmLabel} band,{' '}
+              {metalFinishPresets[metalFinish].label.toLowerCase()},{' '}
+              {recessFinishPresets[recessFinish].label.toLowerCase()} ·{' '}
+              {measured ? 'measured stone proportions' : 'estimated guide proportions'}).
             </p>
           </div>
         </div>
@@ -832,20 +919,24 @@ export function DesignCompareModal({
 }
 
 export function exportAtelierSpecCardPng({
+  bandWidth = 'classic',
   canvas,
   config,
   description,
   engravingText,
   estimateLabel,
   metalFinish,
+  recessFinish = 'patina',
   selectedOpal,
 }: {
+  bandWidth?: BandWidthId
   canvas: HTMLCanvasElement
   config: RingConfig
   description: string
   engravingText?: string
   estimateLabel?: string
   metalFinish: MetalFinishId
+  recessFinish?: RecessFinishId
   selectedOpal?: BuilderOpal
 }): boolean {
   const out = document.createElement('canvas')
@@ -920,8 +1011,14 @@ export function exportAtelierSpecCardPng({
 
   // Specification grid (2 columns)
   const specRows: Array<[string, string]> = [
-    ['METAL & FINISH', `${metalLabel} · ${metalFinishPresets[metalFinish].label}`],
-    ['RING SIZE', `US ${sizeRow.us}  ·  AU / UK ${sizeRow.au}  ·  ${sizeRow.diameterMm} mm`],
+    [
+      'METAL & CRAFT',
+      `${metalLabel} · ${metalFinishPresets[metalFinish].label} · ${bandWidthPresets[bandWidth].label} (${bandWidthPresets[bandWidth].mmLabel})`,
+    ],
+    [
+      'RING SIZE & RECESS',
+      `US ${sizeRow.us} · AU ${sizeRow.au} (${sizeRow.diameterMm} mm) · ${recessFinishPresets[recessFinish].label}`,
+    ],
     [
       'OPAL STONE',
       selectedOpal

@@ -49,10 +49,16 @@ import { ViewerErrorBoundary } from './ViewerErrorBoundary'
 import { getRenderedStoneAspect } from './geometry'
 import type { RingView } from './RingScene'
 import {
+  bandWidthList,
+  bandWidthPresets,
   metalFinishList,
   metalFinishPresets,
+  recessFinishList,
+  recessFinishPresets,
+  type BandWidthId,
   type EngravingFontId,
   type MetalFinishId,
+  type RecessFinishId,
 } from './procedural-textures'
 import {
   DesignCompareModal,
@@ -513,6 +519,8 @@ export function RingConfigurator({
     return { ...styled, shape: shapeForOpal(initialOpal) }
   })
   const [metalFinish, setMetalFinish] = useState<MetalFinishId>('polished')
+  const [bandWidth, setBandWidth] = useState<BandWidthId>('classic')
+  const [recessFinish, setRecessFinish] = useState<RecessFinishId>('patina')
   const [engravingText, setEngravingText] = useState('')
   const [engravingFont, setEngravingFont] = useState<EngravingFontId>('serif')
   const [previewView, setPreviewView] = useState<RingView>('three-quarter')
@@ -592,10 +600,14 @@ export function RingConfigurator({
     () =>
       JSON.stringify(config) === JSON.stringify(initialConfig) &&
       metalFinish === 'polished' &&
+      bandWidth === 'classic' &&
+      recessFinish === 'patina' &&
       engravingText.trim() === '',
-    [config, engravingText, initialConfig, metalFinish]
+    [bandWidth, config, engravingText, initialConfig, metalFinish, recessFinish]
   )
   const activeFinishPreset = metalFinishPresets[metalFinish]
+  const activeBandWidthPreset = bandWidthPresets[bandWidth]
+  const activeRecessPreset = recessFinishPresets[recessFinish]
   const sizeRow = getRingSizeInfo(config.size)
 
   useEffect(() => {
@@ -627,7 +639,7 @@ export function RingConfigurator({
   const contactParams = new URLSearchParams({
     subject: 'custom-design',
     product: `Custom ring concept: ${description}`,
-    message: `I created a custom ring concept and would like to discuss stone availability, final design, timing, and an exact quote.\n\nConcept: ${description}\nBench finish: ${activeFinishPreset.label}${engravingLine}\n\nBuilder estimate (AUD): ${estimate}`,
+    message: `I created a custom ring concept and would like to discuss stone availability, final design, timing, and an exact quote.\n\nConcept: ${description}\nBench finish: ${activeFinishPreset.label}\nBand width: ${activeBandWidthPreset.label} (${activeBandWidthPreset.mmLabel})\nRecess detail: ${activeRecessPreset.label}${engravingLine}\n\nBuilder estimate (AUD): ${estimate}`,
     design: JSON.stringify(config),
   })
   const contactHref = `/contact?${contactParams.toString()}`
@@ -643,7 +655,9 @@ export function RingConfigurator({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       createdAt: Date.now(),
       config: { ...config },
+      bandWidth,
       metalFinish,
+      recessFinish,
       engravingText: engravingText.trim(),
       engravingFont,
       description,
@@ -659,7 +673,9 @@ export function RingConfigurator({
 
   function handleLoadSavedDesign(item: SavedDesignConcept) {
     setConfig(item.config)
+    setBandWidth(item.bandWidth ?? 'classic')
     setMetalFinish(item.metalFinish)
+    setRecessFinish(item.recessFinish ?? 'patina')
     setEngravingText(item.engravingText)
     setEngravingFont(item.engravingFont)
     setShareStatus('Loaded saved concept into 3D studio.')
@@ -707,6 +723,7 @@ export function RingConfigurator({
         <div className="sticky top-[52px] z-20 min-w-0 self-start shadow-[0_8px_24px_rgb(31_30_25/0.12)] sm:static sm:shadow-none lg:h-full">
           <ViewerErrorBoundary resetKey={viewerResetKey}>
             <RingPreview
+              bandWidth={bandWidth}
               config={config}
               description={description}
               engravingFont={engravingFont}
@@ -716,6 +733,7 @@ export function RingConfigurator({
               onCanvasReady={handleCanvasReady}
               onSelectMetal={(metal) => updateConfig('metal', metal)}
               onViewChange={setPreviewView}
+              recessFinish={recessFinish}
               reference={{
                 image: selectedStyle.referenceImage,
                 name: selectedStyle.referenceName,
@@ -793,6 +811,68 @@ export function RingConfigurator({
                     })}
                   </div>
                   <p className="mt-1.5 text-xs text-ink-2">{activeFinishPreset.detail}</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div role="group" aria-label="Band width profile">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+                      Band width
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {bandWidthList.map((preset) => {
+                        const active = bandWidth === preset.id
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setBandWidth(preset.id)}
+                            className={cn(
+                              'inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                              active
+                                ? 'border-ink bg-ink text-bg'
+                                : 'border-rule bg-bg text-ink hover:border-rule-2'
+                            )}
+                          >
+                            <span>{preset.label}</span>
+                            <span
+                              className={cn(
+                                'text-[10px] tabular-nums',
+                                active ? 'text-bg/70' : 'text-ink-3'
+                              )}
+                            >
+                              {preset.mmLabel}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <div role="group" aria-label="Setting recess detail">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+                      Recess contrast
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {recessFinishList.map((preset) => {
+                        const active = recessFinish === preset.id
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setRecessFinish(preset.id)}
+                            className={cn(
+                              'inline-flex min-h-9 items-center rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+                              active
+                                ? 'border-ink bg-ink text-bg'
+                                : 'border-rule bg-bg text-ink hover:border-rule-2'
+                            )}
+                          >
+                            {preset.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
               <div>
@@ -909,7 +989,7 @@ export function RingConfigurator({
                   <select
                     value={config.size}
                     onChange={(event) => updateConfig('size', Number(event.target.value))}
-                    className="min-h-11 w-32 shrink-0 rounded-full border border-rule bg-bg px-4 text-sm text-ink focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                    className="h-11 w-32 shrink-0 rounded-full border border-rule bg-bg px-4 py-0 text-sm leading-normal text-ink focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                     aria-label="US ring size concept"
                   >
                     {[
@@ -945,6 +1025,8 @@ export function RingConfigurator({
               onClick={() => {
                 setConfig(initialConfig)
                 setMetalFinish('polished')
+                setBandWidth('classic')
+                setRecessFinish('patina')
                 setEngravingText('')
                 setEngravingFont('serif')
               }}
