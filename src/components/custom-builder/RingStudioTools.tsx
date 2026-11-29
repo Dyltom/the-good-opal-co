@@ -6,7 +6,12 @@ import { createPortal } from 'react-dom'
 import { ArrowRight, Check, Ruler, Sparkles, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BezelRingIcon, OpalCabochonIcon } from '@/components/icons/OpalIcons'
-import { metals, opalPlacementFromConfig, ringStyles } from './config'
+import {
+  getRingStyleReferenceOpal,
+  metals,
+  opalPlacementFromConfig,
+  ringStyles,
+} from './config'
 import type { BuilderOpal, RingConfig } from './config'
 import { OpalFaceImage } from './OpalFaceImage'
 import {
@@ -83,51 +88,104 @@ const SKIN_TONES = [
     id: 'porcelain',
     label: 'Porcelain',
     swatch: '#f3dccb',
-    light: '#fae9dc',
-    mid: '#ebd0bc',
-    shadow: '#cfa990',
-    nail: '#f8ede5',
+    photo: '/images/studio/hand-porcelain.jpg',
+    shadowTint: '#3a2216',
+    shadowOpacity: 0.34,
   },
   {
     id: 'warm-sand',
     label: 'Warm sand',
     swatch: '#e1b894',
-    light: '#edd0b4',
-    mid: '#d9ab83',
-    shadow: '#b3805a',
-    nail: '#f0d8c4',
+    photo: '/images/studio/hand-warm-sand.jpg',
+    shadowTint: '#2f1a0f',
+    shadowOpacity: 0.38,
   },
   {
     id: 'olive',
     label: 'Olive',
     swatch: '#b98862',
-    light: '#caa07d',
-    mid: '#af7d57',
-    shadow: '#835638',
-    nail: '#cfa98c',
+    photo: '/images/studio/hand-olive.jpg',
+    shadowTint: '#26140b',
+    shadowOpacity: 0.42,
   },
   {
     id: 'deep',
     label: 'Deep espresso',
     swatch: '#6b4532',
-    light: '#845943',
-    mid: '#643f2d',
-    shadow: '#3e2418',
-    nail: '#966b56',
+    photo: '/images/studio/hand-deep.jpg',
+    shadowTint: '#120804',
+    shadowOpacity: 0.54,
   },
 ] as const
 
+type HandFingerId = 'ring' | 'middle' | 'index'
+
+// Pixel-locked finger coordinates inside the normalized 360x450 (4:5) macro hand plates
+const HAND_FINGERS: readonly {
+  id: HandFingerId
+  label: string
+  cx: number
+  cy: number
+  widthPx: number
+}[] = [
+  { id: 'ring', label: 'Ring finger', cx: 136.8, cy: 279, widthPx: 62 },
+  { id: 'middle', label: 'Middle finger', cx: 204, cy: 254, widthPx: 67 },
+  { id: 'index', label: 'Index finger', cx: 276, cy: 272, widthPx: 66 },
+]
+
 const METAL_HAND_COLOURS: Record<
   RingConfig['metal'],
-  { light: string; mid: string; dark: string }
+  { highlight: string; light: string; mid: string; dark: string; edge: string }
 > = {
-  'sterling-silver': { light: '#f4f6f8', mid: '#c4c9d0', dark: '#6d737c' },
-  '9ct-gold': { light: '#f7e6bb', mid: '#cfa963', dark: '#80622b' },
-  '14k-gold': { light: '#fae5a6', mid: '#d6ab4d', dark: '#85601a' },
-  '18k-gold': { light: '#ffe594', mid: '#daa630', dark: '#885f0e' },
-  'white-gold': { light: '#f6f7f5', mid: '#cbceca', dark: '#767975' },
-  'rose-gold': { light: '#fadad0', mid: '#d39278', dark: '#854e3a' },
-  platinum: { light: '#f1f4f7', mid: '#bcc2ca', dark: '#656c75' },
+  'sterling-silver': {
+    highlight: '#ffffff',
+    light: '#eef0f3',
+    mid: '#cfd3da',
+    dark: '#7e848e',
+    edge: '#42464e',
+  },
+  '9ct-gold': {
+    highlight: '#fff9e6',
+    light: '#f1e4b8',
+    mid: '#d7c582',
+    dark: '#928044',
+    edge: '#584a20',
+  },
+  '14k-gold': {
+    highlight: '#fff7d8',
+    light: '#f5dc95',
+    mid: '#deb759',
+    dark: '#967222',
+    edge: '#5a410d',
+  },
+  '18k-gold': {
+    highlight: '#fff3c4',
+    light: '#fbd670',
+    mid: '#e8ae2f',
+    dark: '#996c0f',
+    edge: '#5c3d05',
+  },
+  'white-gold': {
+    highlight: '#ffffff',
+    light: '#f0ede6',
+    mid: '#d5d0c6',
+    dark: '#88837a',
+    edge: '#4a4741',
+  },
+  'rose-gold': {
+    highlight: '#fff2ec',
+    light: '#f4c8b8',
+    mid: '#d99882',
+    dark: '#915845',
+    edge: '#562f22',
+  },
+  platinum: {
+    highlight: '#fafcff',
+    light: '#e3e6ec',
+    mid: '#c1c6cf',
+    dark: '#737984',
+    edge: '#3d4149',
+  },
 }
 
 function getStoneMmDimensions(
@@ -221,6 +279,34 @@ function buildGranulePoints(
   })
 }
 
+function buildNormalizedStoneClipPath(shape: RingConfig['shape']): string {
+  const pts: string[] = []
+  const steps = 48
+  for (let i = 0; i < steps; i += 1) {
+    const t = (i / steps) * Math.PI * 2
+    let nx = Math.cos(t) * 0.5
+    let ny = Math.sin(t) * 0.5
+    if (shape === 'pear') {
+      const sinT = Math.sin(t)
+      const taper = sinT < 0 ? 1 - Math.abs(sinT) * 0.44 : 1 + sinT * 0.08
+      nx = Math.cos(t) * 0.5 * taper
+      ny = sinT * 0.5
+    } else if (shape === 'cushion') {
+      const cos = Math.cos(t)
+      const sin = Math.sin(t)
+      nx = Math.sign(cos) * Math.pow(Math.abs(cos), 0.72) * 0.5
+      ny = Math.sign(sin) * Math.pow(Math.abs(sin), 0.72) * 0.5
+    } else if (shape === 'heart') {
+      const hx = 16 * Math.pow(Math.sin(t), 3)
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+      nx = (hx / 16.5) * 0.5
+      ny = (hy / 15.5) * 0.5
+    }
+    pts.push(`${i === 0 ? 'M' : 'L'} ${(0.5 + nx).toFixed(4)} ${(0.5 + ny).toFixed(4)}`)
+  }
+  return `${pts.join(' ')} Z`
+}
+
 export function AtelierHandPreviewModal({
   bandWidth = 'classic',
   config,
@@ -239,12 +325,15 @@ export function AtelierHandPreviewModal({
   selectedOpal?: BuilderOpal
 }) {
   const [skinToneId, setSkinToneId] = useState<(typeof SKIN_TONES)[number]['id']>('warm-sand')
+  const [fingerId, setFingerId] = useState<HandFingerId>('ring')
   const skin = SKIN_TONES.find((tone) => tone.id === skinToneId) ?? SKIN_TONES[1]!
+  const finger = HAND_FINGERS.find((item) => item.id === fingerId) ?? HAND_FINGERS[0]!
   const sizeRow = getRingSizeInfo(config.size)
-  const { widthMm, lengthMm, measured } = getStoneMmDimensions(config, selectedOpal)
+  const displayOpal = selectedOpal ?? getRingStyleReferenceOpal(config.style)
+  const { widthMm, lengthMm, measured } = getStoneMmDimensions(config, displayOpal)
   const metalPalette = METAL_HAND_COLOURS[config.metal]
   const styleOption = ringStyles.find((item) => item.id === config.style) ?? ringStyles[0]!
-  const bandScale = bandWidthPresets[bandWidth].widthScale
+  const bandMm = bandWidth === 'slim' ? 2.0 : bandWidth === 'bold' ? 4.0 : 2.8
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -254,36 +343,78 @@ export function AtelierHandPreviewModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  // True proportional pixel scale inside 260×300 hand studio stage (5.2px per mm)
-  const pxPerMm = 5.2
-  const fingerWidthPx = Math.min(118, Math.max(76, sizeRow.diameterMm * pxPerMm))
-  const stoneWidthPx = Math.min(82, Math.max(28, widthMm * pxPerMm))
-  const stoneHeightPx = Math.min(102, Math.max(28, lengthMm * pxPerMm))
+  // True millimetre-to-pixel scale derived directly from the photographed finger width
+  const stageW = 360
+  const stageH = 450
+  const fingerWidthPx = finger.widthPx
+  const pxPerMm = fingerWidthPx / sizeRow.diameterMm
+  const stoneWidthPx = Math.min(fingerWidthPx * 1.18, Math.max(22, widthMm * pxPerMm))
+  const stoneHeightPx = Math.min(118, Math.max(22, lengthMm * pxPerMm))
   const coveragePct = Math.min(98, Math.round((widthMm / sizeRow.diameterMm) * 100))
-  const bandHeightPx = Math.round((config.band === 'chunky' ? 15 : 11) * bandScale)
+  const bandHeightPx = Math.max(
+    7,
+    Math.min(19, bandMm * pxPerMm * (config.band === 'chunky' ? 1.24 : 1))
+  )
+
   const isBeaded = styleOption.setting === 'beaded'
   const isClaw = styleOption.setting.startsWith('claw')
+  const clawCount =
+    styleOption.setting === 'claw-8' ? 8 : styleOption.setting === 'claw-6' ? 6 : 4
   const stoneRx = stoneWidthPx / 2
   const stoneRy = stoneHeightPx / 2
+  const cx = finger.cx
+  const cy = finger.cy
 
-  const shadowPath = buildStoneSvgPath(
+  // Gently arched band path hugging flush around the cylindrical finger edges
+  const bandLeft = cx - fingerWidthPx / 2 - 0.8
+  const bandRight = cx + fingerWidthPx / 2 + 0.8
+  const bandTop = cy - bandHeightPx / 2
+  const bandBottom = cy + bandHeightPx / 2
+  const archLift = 1.8
+  const bandWrapPath = `
+    M ${bandLeft.toFixed(1)} ${(bandTop + 1.2).toFixed(1)}
+    Q ${cx.toFixed(1)} ${(bandTop - archLift).toFixed(1)} ${bandRight.toFixed(1)} ${(bandTop + 1.2).toFixed(1)}
+    Q ${(bandRight + 0.9).toFixed(1)} ${cy.toFixed(1)} ${bandRight.toFixed(1)} ${(bandBottom - 0.4).toFixed(1)}
+    Q ${cx.toFixed(1)} ${(bandBottom + archLift * 0.7).toFixed(1)} ${bandLeft.toFixed(1)} ${(bandBottom - 0.4).toFixed(1)}
+    Q ${(bandLeft - 0.9).toFixed(1)} ${cy.toFixed(1)} ${bandLeft.toFixed(1)} ${(bandTop + 1.2).toFixed(1)}
+    Z
+  `
+  const bandHighlightLine = `M ${(bandLeft + 4).toFixed(1)} ${(bandTop + 2.2).toFixed(1)} Q ${cx.toFixed(1)} ${(bandTop - archLift + 1.8).toFixed(1)} ${(bandRight - 4).toFixed(1)} ${(bandTop + 2.2).toFixed(1)}`
+
+  const headShadowPath = buildStoneSvgPath(
     config.shape,
-    133,
-    196,
-    stoneRx + (isBeaded ? 9 : 6),
-    stoneRy + (isBeaded ? 9 : 6)
+    cx + 3.4,
+    cy + 5.2,
+    stoneRx + (isBeaded ? 7.8 : 4.2),
+    stoneRy + (isBeaded ? 7.8 : 4.2)
   )
-  const haloBackingPath = buildStoneSvgPath(config.shape, 130, 192, stoneRx + 8, stoneRy + 8)
-  const bezelPath = buildStoneSvgPath(
+  const haloBackingPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx + 6.4, stoneRy + 6.4)
+  const bezelOuterPath = buildStoneSvgPath(
     config.shape,
-    130,
-    192,
-    stoneRx + (isClaw ? 1.5 : 4),
-    stoneRy + (isClaw ? 1.5 : 4)
+    cx,
+    cy,
+    stoneRx + (isClaw ? 1.4 : 3.2),
+    stoneRy + (isClaw ? 1.4 : 3.2)
   )
-  const stonePath = buildStoneSvgPath(config.shape, 130, 192, stoneRx, stoneRy)
+  const bezelInnerSeatPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx + 0.7, stoneRy + 0.7)
+  const stoneOverlayPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy)
+  const normalizedClipPath = buildNormalizedStoneClipPath(config.shape)
   const granuleDots = isBeaded
-    ? buildGranulePoints(config.shape, 130, 192, stoneRx + 5.5, stoneRy + 5.5, 18)
+    ? buildGranulePoints(config.shape, cx, cy, stoneRx + 4.4, stoneRy + 4.4, 20)
+    : []
+  const clawAngles =
+    clawCount === 8
+      ? [34, 52, 128, 146, 214, 232, 308, 326]
+      : clawCount === 6
+        ? [30, 90, 150, 210, 270, 330]
+        : [45, 135, 225, 315]
+  const clawPoints = isClaw
+    ? clawAngles.map((deg) => {
+        const rad = (deg * Math.PI) / 180
+        const ox = Math.cos(rad) * (stoneRx + 1.2)
+        const oy = Math.sin(rad) * (stoneRy + 1.2)
+        return { cx: cx + ox, cy: cy + oy, angle: deg }
+      })
     : []
 
   const modal = (
@@ -291,12 +422,12 @@ export function AtelierHandPreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label="On-finger proportion and skin-tone studio"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/65 p-3 backdrop-blur-sm sm:p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-sm border border-rule bg-bg text-ink shadow-2xl">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-sm border border-rule bg-bg text-ink shadow-2xl">
         <div className="flex items-center justify-between border-b border-rule px-5 py-4 sm:px-6">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
@@ -316,177 +447,251 @@ export function AtelierHandPreviewModal({
           </button>
         </div>
 
-        <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-          {/* Proportional Hand & Real Stone Composite */}
-          <div className="relative flex items-center justify-center bg-plinth/75 p-5 sm:border-r sm:border-rule">
-            <div className="relative h-[300px] w-[260px]">
+        <div className="grid sm:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)]">
+          {/* Photorealistic Studio Hand & Live Ring Composite */}
+          <div className="relative flex items-center justify-center bg-[#e8e2d7] p-4 sm:border-r sm:border-rule sm:p-5">
+            <div className="relative aspect-[4/5] w-full max-w-[332px] overflow-hidden rounded-sm shadow-[0_12px_32px_rgb(28_24_19/0.16)]">
+              {/* Real photographed studio hand plate */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={skin.photo}
+                alt={`${skin.label} hand studio reference`}
+                className="h-full w-full select-none object-cover"
+              />
+
+              {/* Layer A: Realistic multiply skin shadows + curved metallic band + bezel/halo backing */}
               <svg
-                viewBox="0 0 260 300"
-                className="h-full w-full"
+                viewBox={`0 0 ${stageW} ${stageH}`}
+                className="pointer-events-none absolute inset-0 h-full w-full"
                 aria-hidden="true"
               >
                 <defs>
-                  <linearGradient id="skin-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor={skin.shadow} />
-                    <stop offset="28%" stopColor={skin.light} />
-                    <stop offset="68%" stopColor={skin.mid} />
-                    <stop offset="100%" stopColor={skin.shadow} />
+                  <filter id="hand-band-shadow" x="-30%" y="-60%" width="160%" height="240%">
+                    <feGaussianBlur stdDeviation="2.4" />
+                  </filter>
+                  <filter id="hand-head-shadow" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="3.4" />
+                  </filter>
+                  <linearGradient id="hand-band-cyl" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor={metalPalette.edge} />
+                    <stop offset="10%" stopColor={metalPalette.dark} />
+                    <stop offset="24%" stopColor={metalPalette.highlight} />
+                    <stop offset="38%" stopColor={metalPalette.light} />
+                    <stop offset="56%" stopColor={metalPalette.mid} />
+                    <stop offset="76%" stopColor={metalPalette.light} />
+                    <stop offset="90%" stopColor={metalPalette.dark} />
+                    <stop offset="100%" stopColor={metalPalette.edge} />
                   </linearGradient>
-                  <linearGradient id="side-finger-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor={skin.shadow} stopOpacity="0.88" />
-                    <stop offset="50%" stopColor={skin.mid} stopOpacity="0.9" />
-                    <stop offset="100%" stopColor={skin.shadow} stopOpacity="0.88" />
+                  <linearGradient id="hand-bezel-grad" x1="12%" y1="8%" x2="88%" y2="92%">
+                    <stop offset="0%" stopColor={metalPalette.highlight} />
+                    <stop offset="26%" stopColor={metalPalette.light} />
+                    <stop offset="58%" stopColor={metalPalette.mid} />
+                    <stop offset="86%" stopColor={metalPalette.dark} />
+                    <stop offset="100%" stopColor={metalPalette.edge} />
                   </linearGradient>
-                  <linearGradient id="metal-band-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor={metalPalette.dark} />
-                    <stop offset="24%" stopColor={metalPalette.light} />
-                    <stop offset="55%" stopColor={metalPalette.mid} />
-                    <stop offset="82%" stopColor={metalPalette.light} />
-                    <stop offset="100%" stopColor={metalPalette.dark} />
-                  </linearGradient>
+                  <radialGradient id="hand-granule-grad" cx="32%" cy="28%" r="68%">
+                    <stop offset="0%" stopColor={metalPalette.highlight} />
+                    <stop offset="38%" stopColor={metalPalette.light} />
+                    <stop offset="74%" stopColor={metalPalette.mid} />
+                    <stop offset="100%" stopColor={metalPalette.edge} />
+                  </radialGradient>
+                  <clipPath id="hand-opal-clip" clipPathUnits="objectBoundingBox">
+                    <path d={normalizedClipPath} />
+                  </clipPath>
                 </defs>
 
-                {/* Adjacent subtle middle & pinky finger silhouettes for natural proportion */}
+                {/* Soft skin contact shadow hugging underneath the arched band */}
                 <path
-                  d={`M ${130 - fingerWidthPx * 1.42} 300 L ${130 - fingerWidthPx * 1.32} 54 Q ${130 - fingerWidthPx * 0.96} 18 ${130 - fingerWidthPx * 0.6} 54 L ${130 - fingerWidthPx * 0.52} 300 Z`}
-                  fill="url(#side-finger-grad)"
-                  opacity="0.52"
-                />
-                <path
-                  d={`M ${130 + fingerWidthPx * 0.52} 300 L ${130 + fingerWidthPx * 0.58} 102 Q ${130 + fingerWidthPx * 0.92} 72 ${130 + fingerWidthPx * 1.24} 102 L ${130 + fingerWidthPx * 1.34} 300 Z`}
-                  fill="url(#side-finger-grad)"
-                  opacity="0.48"
+                  d={bandWrapPath}
+                  transform="translate(1.2, 3.2)"
+                  fill={skin.shadowTint}
+                  fillOpacity={skin.shadowOpacity}
+                  filter="url(#hand-band-shadow)"
+                  style={{ mixBlendMode: 'multiply' }}
                 />
 
-                {/* Primary ring finger scaled to exact inner ring diameter */}
+                {/* Soft directional cast shadow under the bezel & opal falling bottom-right */}
                 <path
-                  d={`M ${130 - fingerWidthPx / 2 - 4} 300 L ${130 - fingerWidthPx / 2 + 2} 66 Q ${130 - fingerWidthPx / 2 + 4} 28 130 28 Q ${130 + fingerWidthPx / 2 - 4} 28 ${130 + fingerWidthPx / 2 - 2} 66 L ${130 + fingerWidthPx / 2 + 4} 300 Z`}
-                  fill="url(#skin-grad)"
-                  stroke={skin.shadow}
+                  d={headShadowPath}
+                  fill={skin.shadowTint}
+                  fillOpacity={skin.shadowOpacity * 0.92}
+                  filter="url(#hand-head-shadow)"
+                  style={{ mixBlendMode: 'multiply' }}
+                />
+
+                {/* Curved 3D-shaded metallic ring band */}
+                <path
+                  d={bandWrapPath}
+                  fill="url(#hand-band-cyl)"
+                  stroke={metalPalette.edge}
                   strokeOpacity="0.45"
-                  strokeWidth="1.2"
-                />
-                {/* Fingernail */}
-                <rect
-                  x={130 - fingerWidthPx * 0.27}
-                  y="34"
-                  width={fingerWidthPx * 0.54}
-                  height="32"
-                  rx="14"
-                  fill={skin.nail}
-                  stroke={skin.shadow}
-                  strokeOpacity="0.35"
-                  strokeWidth="1"
-                />
-                {/* Subtle knuckle crease lines */}
-                <path
-                  d={`M ${130 - fingerWidthPx * 0.28} 118 Q 130 114 ${130 + fingerWidthPx * 0.28} 118`}
-                  fill="none"
-                  stroke={skin.shadow}
-                  strokeOpacity="0.32"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d={`M ${130 - fingerWidthPx * 0.34} 198 Q 130 194 ${130 + fingerWidthPx * 0.34} 198`}
-                  fill="none"
-                  stroke={skin.shadow}
-                  strokeOpacity="0.22"
-                  strokeWidth="1.2"
+                  strokeWidth="0.65"
                 />
 
-                {/* Soft ring shadow on skin matching actual stone silhouette */}
-                <path d={shadowPath} fill="#1c1813" fillOpacity="0.2" />
+                {/* Bench finish surface treatment on the band */}
+                {metalFinish === 'polished' && (
+                  <path
+                    d={bandHighlightLine}
+                    fill="none"
+                    stroke={metalPalette.highlight}
+                    strokeOpacity="0.68"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
+                )}
+                {metalFinish === 'satin' && (
+                  <path
+                    d={bandWrapPath}
+                    fill={metalPalette.light}
+                    fillOpacity="0.16"
+                    stroke="none"
+                  />
+                )}
+                {metalFinish === 'hammered' &&
+                  [-22, -13, -4, 5, 14, 23].map((offset, idx) => (
+                    <ellipse
+                      key={offset}
+                      cx={cx + offset}
+                      cy={cy + (idx % 2 === 0 ? -1.1 : 1.1)}
+                      rx="3.8"
+                      ry={Math.max(1.8, bandHeightPx * 0.24)}
+                      fill={idx % 2 === 0 ? metalPalette.highlight : metalPalette.dark}
+                      fillOpacity={idx % 2 === 0 ? 0.36 : 0.24}
+                    />
+                  ))}
 
-                {/* Ring band wrapping finger */}
-                <rect
-                  x={130 - fingerWidthPx / 2 - 4}
-                  y={192 - bandHeightPx / 2}
-                  width={fingerWidthPx + 8}
-                  height={bandHeightPx}
-                  rx="4"
-                  fill="url(#metal-band-grad)"
-                  stroke={metalPalette.dark}
-                  strokeWidth="0.9"
-                />
-
-                {/* Oxidized or bright halo backing for granulated styles */}
+                {/* Oxidised or bright recess backing for granulated halo styles */}
                 {isBeaded && (
                   <path
                     d={haloBackingPath}
-                    fill={recessFinish === 'bright' ? metalPalette.mid : '#1d1b18'}
+                    fill={recessFinish === 'bright' ? metalPalette.mid : '#1d1915'}
+                    stroke={metalPalette.edge}
+                    strokeOpacity="0.55"
+                    strokeWidth="0.7"
                   />
                 )}
 
-                {/* Bezel or claw metallic cup matching actual silhouette */}
+                {/* Sculpted outer bezel wall */}
                 <path
-                  d={bezelPath}
-                  fill="url(#metal-band-grad)"
-                  stroke={metalPalette.dark}
-                  strokeWidth="1"
+                  d={bezelOuterPath}
+                  fill="url(#hand-bezel-grad)"
+                  stroke={metalPalette.edge}
+                  strokeOpacity="0.55"
+                  strokeWidth="0.7"
                 />
 
-                {/* Molten granules around beaded styles */}
+                {/* Inner bezel seat recess */}
+                {!isClaw && (
+                  <path
+                    d={bezelInnerSeatPath}
+                    fill={recessFinish === 'bright' ? metalPalette.dark : '#1a1612'}
+                  />
+                )}
+
+                {/* 3D spherical solder granules around beaded halo styles */}
                 {granuleDots.map((dot, idx) => (
                   <circle
                     key={idx}
                     cx={dot.cx}
                     cy={dot.cy}
-                    r="2.9"
-                    fill={metalPalette.light}
-                    stroke={metalPalette.dark}
-                    strokeWidth="0.65"
+                    r="2.45"
+                    fill="url(#hand-granule-grad)"
+                    stroke={metalPalette.edge}
+                    strokeOpacity="0.48"
+                    strokeWidth="0.45"
                   />
                 ))}
-
-                {/* Fallback procedural opal silhouette if no store photo selected */}
-                {!selectedOpal && (
-                  <>
-                    <path d={stonePath} fill="#1c5064" />
-                    <ellipse
-                      cx={130 - stoneRx * 0.22}
-                      cy={192 - stoneRy * 0.25}
-                      rx={stoneRx * 0.34}
-                      ry={stoneRy * 0.22}
-                      fill="#7ef2dc"
-                      fillOpacity="0.34"
-                    />
-                  </>
-                )}
-
-                {/* Claw prongs overlay */}
-                {isClaw &&
-                  [45, 135, 225, 315].map((deg) => {
-                    const rad = (deg * Math.PI) / 180
-                    return (
-                      <circle
-                        key={deg}
-                        cx={130 + Math.cos(rad) * (stoneWidthPx / 2 + 0.5)}
-                        cy={192 + Math.sin(rad) * (stoneHeightPx / 2 + 0.5)}
-                        r="2.8"
-                        fill={metalPalette.light}
-                        stroke={metalPalette.dark}
-                        strokeWidth="0.8"
-                      />
-                    )
-                  })}
               </svg>
 
-              {/* Real chosen opal photo overlaid precisely into the bezel seat */}
-              {selectedOpal && (
-                <div
-                  className="pointer-events-none absolute left-1/2 top-[192px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow-[inset_0_-3px_6px_rgb(0_0_0/0.35),inset_0_2px_4px_rgb(255_255_255/0.35)]"
-                  style={{ width: `${stoneWidthPx}px`, height: `${stoneHeightPx}px` }}
-                >
-                  <OpalFaceImage
-                    opal={selectedOpal}
-                    placement={opalPlacementFromConfig(config)}
-                    alt=""
-                    clipToStone={selectedOpal.selectionKind === 'individual'}
-                    sizes="96px"
-                    className="h-full w-full object-cover"
+              {/* Layer B: Real photographed Australian opal clipped cleanly to stone silhouette */}
+              <div
+                className="pointer-events-none absolute overflow-hidden"
+                style={{
+                  left: `${((cx - stoneRx) / stageW) * 100}%`,
+                  top: `${((cy - stoneRy) / stageH) * 100}%`,
+                  width: `${(stoneWidthPx / stageW) * 100}%`,
+                  height: `${(stoneHeightPx / stageH) * 100}%`,
+                  clipPath: 'url(#hand-opal-clip)',
+                }}
+              >
+                <OpalFaceImage
+                  opal={displayOpal}
+                  placement={opalPlacementFromConfig(config)}
+                  alt=""
+                  clipToStone={false}
+                  sizes="120px"
+                  className="h-full w-full scale-[1.06] object-cover"
+                />
+              </div>
+
+              {/* Layer C: Curved crystal cabochon dome glass reflection, bezel seat depth & claw tips */}
+              <svg
+                viewBox={`0 0 ${stageW} ${stageH}`}
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                aria-hidden="true"
+              >
+                <defs>
+                  <radialGradient id="hand-opal-rim-depth" cx="50%" cy="50%" r="54%">
+                    <stop offset="66%" stopColor="#000000" stopOpacity="0" />
+                    <stop offset="92%" stopColor="#120f0b" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#120f0b" stopOpacity="0.48" />
+                  </radialGradient>
+                  <linearGradient id="hand-dome-gloss" x1="15%" y1="8%" x2="72%" y2="76%">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.56" />
+                    <stop offset="28%" stopColor="#ffffff" stopOpacity="0.2" />
+                    <stop offset="56%" stopColor="#ffffff" stopOpacity="0" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0.06" />
+                  </linearGradient>
+                </defs>
+
+                {/* Subtle seated rim depth so stone sits inside the bezel cup */}
+                <path d={stoneOverlayPath} fill="url(#hand-opal-rim-depth)" />
+
+                {/* Curved softbox dome specular sheen matching upper-left daylight */}
+                <ellipse
+                  cx={cx - stoneRx * 0.24}
+                  cy={cy - stoneRy * 0.28}
+                  rx={stoneRx * 0.48}
+                  ry={stoneRy * 0.34}
+                  transform={`rotate(-22 ${cx - stoneRx * 0.24} ${cy - stoneRy * 0.28})`}
+                  fill="url(#hand-dome-gloss)"
+                />
+                <ellipse
+                  cx={cx - stoneRx * 0.32}
+                  cy={cy - stoneRy * 0.36}
+                  rx={stoneRx * 0.16}
+                  ry={stoneRy * 0.09}
+                  transform={`rotate(-24 ${cx - stoneRx * 0.32} ${cy - stoneRy * 0.36})`}
+                  fill="#ffffff"
+                  fillOpacity="0.52"
+                />
+
+                {/* Sculpted claw prongs wrapping over the stone edge */}
+                {clawPoints.map((pt) => (
+                  <ellipse
+                    key={pt.angle}
+                    cx={pt.cx}
+                    cy={pt.cy}
+                    rx="2.6"
+                    ry="1.9"
+                    transform={`rotate(${pt.angle} ${pt.cx} ${pt.cy})`}
+                    fill="url(#hand-granule-grad)"
+                    stroke={metalPalette.edge}
+                    strokeOpacity="0.6"
+                    strokeWidth="0.55"
                   />
-                </div>
-              )}
+                ))}
+              </svg>
+
+              {/* Subtle bottom caption pill inside photo frame */}
+              <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[10px] font-medium tracking-[0.04em] text-bg backdrop-blur-sm">
+                  {finger.label} · {sizeRow.diameterMm} mm
+                </span>
+                <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[10px] font-medium tabular-nums text-bg backdrop-blur-sm">
+                  {widthMm} × {lengthMm} mm opal
+                </span>
+              </div>
             </div>
           </div>
 
@@ -507,7 +712,7 @@ export function AtelierHandPreviewModal({
                         aria-pressed={active}
                         onClick={() => setSkinToneId(tone.id)}
                         className={cn(
-                          'inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors',
+                          'inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium',
                           active
                             ? 'border-ink bg-ink text-bg'
                             : 'border-rule bg-bg text-ink hover:border-rule-2'
@@ -519,6 +724,33 @@ export function AtelierHandPreviewModal({
                           style={{ backgroundColor: tone.swatch }}
                         />
                         {tone.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+                  Placement finger
+                </p>
+                <div role="group" aria-label="Placement finger" className="mt-2 grid grid-cols-3 gap-1.5">
+                  {HAND_FINGERS.map((item) => {
+                    const active = item.id === fingerId
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFingerId(item.id)}
+                        className={cn(
+                          'inline-flex min-h-9 items-center justify-center rounded-full border px-2.5 text-xs font-medium transition-colors',
+                          active
+                            ? 'border-ink bg-ink text-bg'
+                            : 'border-rule bg-bg text-ink hover:border-rule-2'
+                        )}
+                      >
+                        {item.id === 'ring' ? 'Ring' : item.id === 'middle' ? 'Middle' : 'Index'}
                       </button>
                     )
                   })}
