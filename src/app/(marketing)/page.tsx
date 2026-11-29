@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, RotateCcw, ShieldCheck, Truck } from 'lucide-react'
 import { EditableHeading, linkArrow, MarketingShell } from '@/components/marketing'
+import { BezelRingIcon, LoupeInspectIcon, OpalCabochonIcon } from '@/components/icons/OpalIcons'
 import { Button } from '@/components/ui/button'
 import { LivingWall, type WallPiece } from '@/components/sections/LivingWall'
 import { ClosingBand } from '@/components/sections/ClosingBand'
@@ -169,14 +170,31 @@ async function loadInStock(): Promise<Listing[]> {
 }
 
 const FACTS = [
-  ['One of a kind', 'Each stone photographed on its own.'],
-  ['Shown as it is', 'Never recoloured.'],
-  [
-    'Shipping',
-    `${FREE_AU_SHIPPING}, insured over $${EXTRA_COVER_INCLUDED}.`,
-  ],
-  ['Returns', `${RETURN_WINDOW_DAYS} days, change of mind.`],
-  ['Checkout', 'Stripe or PayPal.'],
+  {
+    term: 'One of a kind',
+    detail: 'Each stone photographed on its own.',
+    Icon: OpalCabochonIcon,
+  },
+  {
+    term: 'Shown as it is',
+    detail: 'Never recoloured.',
+    Icon: LoupeInspectIcon,
+  },
+  {
+    term: 'Shipping',
+    detail: `${FREE_AU_SHIPPING}, insured over $${EXTRA_COVER_INCLUDED}.`,
+    Icon: Truck,
+  },
+  {
+    term: 'Returns',
+    detail: `${RETURN_WINDOW_DAYS} days, change of mind.`,
+    Icon: RotateCcw,
+  },
+  {
+    term: 'Checkout',
+    detail: 'Stripe or PayPal.',
+    Icon: ShieldCheck,
+  },
 ] as const
 
 function pieceCount(count: number) {
@@ -196,12 +214,15 @@ export default async function HomePage() {
         <LivingWall pieces={wall} />
 
         <dl className="mx-gut mt-[clamp(28px,4vw,48px)] grid grid-cols-2 border-y border-rule min-[901px]:grid-cols-5">
-          {FACTS.map(([term, detail]) => (
+          {FACTS.map(({ term, detail, Icon }) => (
             <div
               key={term}
               className="py-3.5 pr-3 last:col-span-2 last:border-l-0 last:pl-0 even:border-l even:border-rule even:pl-3.5 min-[901px]:py-[18px] min-[901px]:pr-5 min-[901px]:last:col-span-1 min-[901px]:[&:nth-child(n+2)]:border-l min-[901px]:[&:nth-child(n+2)]:pl-5 [&:nth-child(n+3)]:border-t [&:nth-child(n+3)]:border-rule min-[901px]:[&:nth-child(n+3)]:border-t-0"
             >
-              <dt className="mb-[5px] text-xs uppercase tracking-[0.06em] text-ink-3">{term}</dt>
+              <dt className="mb-[5px] inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.06em] text-ink-3">
+                <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                {term}
+              </dt>
               <dd className="text-[14.5px] leading-[1.45] text-ink">{detail}</dd>
             </div>
           ))}
@@ -271,6 +292,7 @@ export default async function HomePage() {
               <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <Button asChild>
                   <Link href="/services/design">
+                    <BezelRingIcon className="h-4 w-4" />
                     Open the 3D designer
                     <ArrowRight aria-hidden="true" />
                   </Link>

@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react'
 import { Container } from '@/components/layout'
 import { EditableHeading, linkArrow, MarketingShell } from '@/components/marketing'
 import { BreadcrumbJsonLd, founderId, JsonLd, OrganizationJsonLd } from '@/components/seo'
+import { AustralianOpalFieldsMap } from '@/components/education/AustralianOpalFieldsMap'
 import { ClosingBand } from '@/components/sections/ClosingBand'
 import { APP_NAME, APP_URL } from '@/lib/constants'
 import { getPayload } from '@/lib/payload'
@@ -103,6 +104,8 @@ export default async function AboutPage() {
             <ArrowRight className="h-[15px] w-[15px]" aria-hidden="true" />
           </Link>
         </div>
+
+        <AustralianOpalFieldsMap />
       </Container>
 
       <ClosingBand

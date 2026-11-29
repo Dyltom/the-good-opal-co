@@ -1,11 +1,42 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, HelpCircle, RotateCcw, Truck } from 'lucide-react'
 import { Container } from '@/components/layout'
 import { EditableHeading, MarketingShell } from '@/components/marketing'
+import { OpalBodyToneAndCare } from '@/components/education/OpalBodyToneAndCare'
+import {
+  BezelRingIcon,
+  CareDropIcon,
+  CraftBenchIcon,
+  OpalCabochonIcon,
+} from '@/components/icons/OpalIcons'
 import { ClosingBand } from '@/components/sections/ClosingBand'
 import { BreadcrumbJsonLd, FaqJsonLd } from '@/components/seo'
 import { getPageContent, type ListItem, pageMetadata } from '@/lib/site-content'
+
+function FaqCategoryIcon({ title }: { title: string }) {
+  const lower = title.toLowerCase()
+  const className = 'h-5 w-5 shrink-0 text-accent'
+  if (lower.includes('ship') || lower.includes('deliver')) {
+    return <Truck aria-hidden="true" className={className} />
+  }
+  if (lower.includes('return') || lower.includes('refund')) {
+    return <RotateCcw aria-hidden="true" className={className} />
+  }
+  if (lower.includes('care') || lower.includes('clean') || lower.includes('water')) {
+    return <CareDropIcon className={className} />
+  }
+  if (lower.includes('custom') || lower.includes('commission') || lower.includes('ring')) {
+    return <BezelRingIcon className={className} />
+  }
+  if (lower.includes('course') || lower.includes('cut') || lower.includes('bench')) {
+    return <CraftBenchIcon className={className} />
+  }
+  if (lower.includes('opal') || lower.includes('stone') || lower.includes('origin')) {
+    return <OpalCabochonIcon className={className} />
+  }
+  return <HelpCircle aria-hidden="true" className={className} />
+}
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata('faq', '/faq')
@@ -59,6 +90,8 @@ export default async function FAQPage() {
           </div>
         </header>
 
+        <OpalBodyToneAndCare />
+
         <div className="pt-12 md:pt-[clamp(40px,4.5vw,72px)]">
           {faqCategories.map((category, categoryIndex) => (
             <section
@@ -68,9 +101,12 @@ export default async function FAQPage() {
             >
               <h2
                 id={`faq-${categoryIndex}`}
-                className="text-[1.625rem] leading-[1.1] tracking-[-0.015em] md:text-[clamp(1.625rem,2.4vw,2.25rem)]"
+                className="flex items-start gap-2.5 text-[1.625rem] leading-[1.1] tracking-[-0.015em] md:text-[clamp(1.625rem,2.4vw,2.25rem)]"
               >
-                {category.title}
+                <span className="mt-1 inline-flex shrink-0">
+                  <FaqCategoryIcon title={category.title} />
+                </span>
+                <span>{category.title}</span>
               </h2>
               <div>
                 {category.faqs.map((faq) => (
