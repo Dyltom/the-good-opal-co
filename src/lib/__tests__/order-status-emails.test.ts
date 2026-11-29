@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import type { Order } from '@/types/payload-types'
+import { recordServerError } from '@/lib/insights/record'
 import { sendOrderStatusEmail } from '@/lib/order-status-emails'
+
+vi.mock('@/lib/insights/record', () => ({ recordServerError: vi.fn() }))
 
 function order(overrides: Partial<Order> = {}): Order {
   return {
@@ -63,7 +66,7 @@ describe('order status emails', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
-  test('a rejected send leaves the order unmarked so the next status change can retry, without throwing', async () => {
+  test('a rejected send leaves the order unmarked and raises an owner error alert, without throwing', async () => {
     const { send, update, req, sender } = harness()
     send.mockResolvedValueOnce({ error: { message: 'rate limited' } })
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -71,5 +74,8 @@ describe('order status emails', () => {
     await expect(sendOrderStatusEmail(order(), { status: 'processing' }, req, sender)).resolves.toBeUndefined()
 
     expect(update).not.toHaveBeenCalled()
+    expect(recordServerError).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'email', reference: 'OPAL-TEST-42 cancelled email', error: new Error('rate limited') })
+    )
   })
 })

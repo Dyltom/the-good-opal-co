@@ -74,5 +74,7 @@ export async function sendOrderStatusEmail(
     })
   } catch (error) {
     console.error(`Order ${status} email failed for ${order.orderNumber}:`, error)
+    const { recordServerError } = await import('@/lib/insights/record')
+    await recordServerError({ kind: 'email', path: '/admin/collections/orders', error, reference: `${order.orderNumber} ${status} email` })
   }
 }
