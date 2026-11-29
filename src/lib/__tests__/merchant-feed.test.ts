@@ -159,4 +159,17 @@ describe('Google Merchant feed', () => {
     expect(item(feed, 'UPPER')).toContain('<g:custom_label_0>150-249</g:custom_label_0>')
     expect(item(feed, 'RING')).toContain('<g:custom_label_0>250-plus</g:custom_label_0>')
   })
+  test('gives jewellery the colour and gender Shopping needs to show it, and leaves loose opals without them', () => {
+    const feed = buildGoogleMerchantFeed([
+      catalogProduct({ sku: 'RING', category: 'opal-rings', metal: 'Sterling Silver' }),
+      catalogProduct({ sku: 'STUDS', category: 'opal-earrings' }),
+      catalogProduct({ sku: 'LOOSE', category: 'raw-opals' }),
+    ])
+
+    expect(item(feed, 'RING')).toContain('<g:gender>unisex</g:gender>')
+    expect(item(feed, 'RING')).toContain('<g:color>Silver</g:color>')
+    expect(item(feed, 'STUDS')).toContain('<g:color>Multicolour</g:color>')
+    expect(item(feed, 'LOOSE')).not.toContain('<g:gender>')
+    expect(item(feed, 'LOOSE')).not.toContain('<g:color>')
+  })
 })

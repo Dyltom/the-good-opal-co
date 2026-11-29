@@ -16,6 +16,19 @@ const GOOGLE_PRODUCT_CATEGORY: Record<string, string> = {
   'raw-opals': '198',
 }
 
+function jewelleryColour(metal: string | undefined): string {
+  if (!metal) return 'Multicolour'
+  if (/rose/i.test(metal)) return 'Rose gold'
+  if (/silver|white gold|platinum/i.test(metal)) return 'Silver'
+  if (/gold/i.test(metal)) return 'Gold'
+  return 'Multicolour'
+}
+
+function apparelTags(product: CatalogProduct): string[] {
+  if (product.category === 'raw-opals') return []
+  return [tag('age_group', 'adult'), tag('gender', 'unisex'), tag('color', jewelleryColour(product.metal))]
+}
+
 function shippingTags(price: number, category: string): string[] {
   return shippingCountriesFor(category).map((country) => {
     const option = cheapestShippingOption(country, price)
@@ -76,7 +89,7 @@ function merchantItem(product: CatalogProduct, now: Date): string {
     ...saleTags(product, now),
     tag('brand', APP_NAME),
     tag('condition', 'new'),
-    product.category === 'raw-opals' ? '' : tag('age_group', 'adult'),
+    ...apparelTags(product),
     tag('identifier_exists', 'no'),
     tag('google_product_category', GOOGLE_PRODUCT_CATEGORY[product.category] ?? '188'),
     tag('product_type', product.categoryLabel),
