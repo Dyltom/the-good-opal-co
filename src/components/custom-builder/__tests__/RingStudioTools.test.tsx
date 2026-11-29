@@ -49,6 +49,12 @@ describe('RingStudioTools', () => {
     const deepButton = screen.getByRole('button', { name: 'Deep espresso' })
     fireEvent.click(deepButton)
     expect(deepButton.getAttribute('aria-pressed')).toBe('true')
+    const handPhoto = screen.getByAltText('Deep espresso hand studio reference')
+    expect(handPhoto.getAttribute('src')).toBe('/images/studio/hand-deep.jpg')
+
+    const middleButton = screen.getByRole('button', { name: 'Middle' })
+    fireEvent.click(middleButton)
+    expect(middleButton.getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: /18K gold/i }))
     expect(onSelectMetal).toHaveBeenCalledWith('18k-gold')
