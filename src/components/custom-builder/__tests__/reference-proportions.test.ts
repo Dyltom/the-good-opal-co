@@ -52,6 +52,8 @@ describe('sold ring reference proportions', () => {
         return [
           style.id,
           {
+            contourEvidence: opal.visual.contourEvidence,
+            contourSamples: opal.visual.contour?.radii.length,
             imageUrl: opal.imageUrl,
             photoFit: opal.visual.photoFit,
             renderStone: opal.renderStone,
@@ -63,46 +65,69 @@ describe('sold ring reference proportions', () => {
 
     expect(references).toEqual({
       aurora: {
+        contourEvidence: 'supported-silhouette',
+        contourSamples: 96,
         imageUrl: '/images/products/20210819_102625-1.jpg',
         photoFit: 'reviewed',
         renderStone: 'blue-green',
         textureCrop: { focalX: 0.5, focalY: 0.486, zoom: 8.45 },
       },
       coral: {
+        contourEvidence: 'photo-traced',
+        contourSamples: 96,
         imageUrl: '/images/products/20210819_101746.jpg',
         photoFit: 'reviewed',
         renderStone: 'lightning',
         textureCrop: { focalX: 0.503, focalY: 0.487, zoom: 6.26 },
       },
       gemini: {
+        contourEvidence: 'supported-silhouette',
+        contourSamples: 96,
         imageUrl: '/images/products/20210819_101941.jpg',
         photoFit: 'reviewed',
         renderStone: 'sunset',
         textureCrop: { focalX: 0.528, focalY: 0.524, zoom: 8.2 },
       },
       'sun-moon': {
+        contourEvidence: 'supported-silhouette',
+        contourSamples: 96,
         imageUrl: '/images/products/20210819_102749.jpg',
         photoFit: 'reviewed',
         renderStone: 'crystal',
         textureCrop: { focalX: 0.5, focalY: 0.49, zoom: 7.5 },
       },
-      ...Object.fromEntries(
-        (['crown', 'dewdrop', 'horizon', 'shell'] as const).map((style) => [
-          style,
-          {
-            imageUrl: expect.stringMatching(
-              new RegExp(`^/images/products/${style}-.*opal-ring\\.jpg$`)
-            ),
-            photoFit: 'reviewed',
-            renderStone: 'crystal',
-            textureCrop: {
-              focalX: expect.any(Number),
-              focalY: expect.any(Number),
-              zoom: expect.any(Number),
-            },
-          },
-        ])
-      ),
+      crown: {
+        contourEvidence: undefined,
+        contourSamples: undefined,
+        imageUrl: '/images/products/crown-8-claw-opal-ring.jpg',
+        photoFit: 'reviewed',
+        renderStone: 'crystal',
+        textureCrop: { focalX: 0.468, focalY: 0.493, zoom: 2.9, rotation: 18 },
+      },
+      dewdrop: {
+        contourEvidence: undefined,
+        contourSamples: undefined,
+        imageUrl: '/images/products/dewdrop-4-claw-opal-ring.jpg',
+        photoFit: 'reviewed',
+        renderStone: 'crystal',
+        textureCrop: { focalX: 0.506, focalY: 0.519, zoom: 11.8 },
+      },
+      horizon: {
+        contourEvidence: undefined,
+        contourSamples: undefined,
+        imageUrl: '/images/products/horizon-chunky-band-opal-ring.jpg',
+        photoFit: 'reviewed',
+        renderStone: 'crystal',
+        textureCrop: { focalX: 0.522, focalY: 0.504, zoom: 6.06, rotation: 90 },
+      },
+      shell: {
+        contourEvidence: 'photo-traced',
+        contourSamples: 96,
+        imageUrl: '/images/products/shell-freeform-bezel-opal-ring.jpg',
+        photoFit: 'reviewed',
+        renderStone: 'crystal',
+        textureCrop: { focalX: 0.505, focalY: 0.46, zoom: 3.58 },
+      },
     })
   })
 
@@ -111,8 +136,10 @@ describe('sold ring reference proportions', () => {
     (style) => {
       const reference = draftReferenceEnvelopes[style]
       const config = applyRingStyle(defaultRingConfig, style)
-      const dimensions = getStoneDimensions(config)
-      const headWidthMm = getSettingOuterHalfWidth(config, dimensions) * 20
+      const referenceOpal = getRingStyleReferenceOpal(style)
+      const dimensions = getStoneDimensions(config, referenceOpal)
+      const headWidthMm =
+        getSettingOuterHalfWidth(config, dimensions, referenceOpal.visual.contour) * 20
       const profile = ringStyleGeometryProfiles[style]
       const bandWidthMm = profile.shankRadius * 20
       const innerWallClearanceMm = (profile.bezelWallOffset - profile.bezelWallThickness / 2) * 10

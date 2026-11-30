@@ -1,8 +1,8 @@
 'use client'
 
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { useMemo, useRef, useState } from 'react'
-import { Move, RotateCcw, RotateCw, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { useId, useMemo, useRef, useState } from 'react'
+import { Move, RotateCcw, RotateCw, ScanSearch, SlidersHorizontal, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   constrainPhotoPlacementRotation,
@@ -11,7 +11,8 @@ import {
 } from '@/lib/custom-builder/photo-crop'
 import { getBuilderOpalPhotoSource } from '@/lib/custom-builder/opal-photo-source'
 import type { BuilderOpal, OpalPlacement, RingConfig } from './config'
-import { defaultOpalPlacement, opalPhotoFitLabel, ringStyleGeometryProfiles } from './config'
+import { defaultOpalPlacement, ringStyleGeometryProfiles } from './config'
+import { OpalCropNavigator } from './OpalCropNavigator'
 import { OpalFaceImage } from './OpalFaceImage'
 import {
   applyHandmadeBeadVariation,
@@ -68,13 +69,13 @@ function silhouetteClass(shape: BuilderOpal['visual']['silhouette']): string {
 }
 
 const metalColours: Record<RingConfig['metal'], string> = {
-  'sterling-silver': '#d2d3cf',
-  '9ct-gold': '#cda84d',
-  '14k-gold': '#cda84d',
-  '18k-gold': '#d9ad42',
-  'white-gold': '#dfddd5',
-  'rose-gold': '#bd806e',
-  platinum: '#e4e3df',
+  'sterling-silver': '#d6d8db',
+  '9ct-gold': '#d6cbb0',
+  '14k-gold': '#d8c593',
+  '18k-gold': '#dcc07a',
+  'white-gold': '#dddad2',
+  'rose-gold': '#d4b1a4',
+  platinum: '#cfd3d8',
 }
 
 const metalGradient =
@@ -139,14 +140,39 @@ export function OpalPlacementEditor({
   placement,
   style,
 }: OpalPlacementEditorProps) {
+  const sourceMapHelpId = useId()
   const cropViewport = useRef<HTMLDivElement>(null)
   const drag = useRef<DragState | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const photoSource = getBuilderOpalPhotoSource(opal)
+  const [failedCanonicalUrl, setFailedCanonicalUrl] = useState<string>()
+  const preferredPhotoSource = getBuilderOpalPhotoSource(opal)
+  const photoSource =
+    preferredPhotoSource.kind === 'canonical-face' &&
+    failedCanonicalUrl === preferredPhotoSource.url
+      ? {
+          crop: opal.visual.textureCrop,
+          kind: 'listing-photo' as const,
+          url: opal.imageUrl,
+        }
+      : preferredPhotoSource
   const hasExactContour = Boolean(opal.visual.contour)
+  const hasPhotoTracedContour = hasExactContour && opal.visual.contourEvidence === 'photo-traced'
   const hasMeasurements = Boolean(opal.visual.dimensionsMm)
-  const sourceReviewLabel = opalPhotoFitLabel(opal)
-  const outlineDescription = hasExactContour ? 'its traced outline' : 'the setting outline'
+  const sourceReviewLabel =
+    photoSource.kind === 'canonical-face'
+      ? 'Rectified stone face'
+      : hasPhotoTracedContour
+        ? 'Reviewed crop + traced outline'
+        : hasExactContour
+          ? 'Reviewed crop + supported outline'
+          : 'Reviewed colour crop'
+  const outlineDescription = hasPhotoTracedContour
+    ? 'its traced stone outline'
+    : hasExactContour
+      ? 'its reviewed supported silhouette'
+      : hasMeasurements
+        ? 'a measured supported outline'
+        : 'a supported outline preview'
   const baseZoom = photoSource.crop?.zoom ?? 1
   const stoneAspect = getRenderedStoneAspect({ shape: opal.visual.silhouette }, opal)
   const baseRotation = photoSource.crop?.rotation ?? 0
@@ -439,7 +465,13 @@ export function OpalPlacementEditor({
                   >
                     <OpalFaceImage
                       opal={opal}
-                      placement={{ ...placement, opalRotation: displayedRotation }}
+                      source={photoSource}
+                      onSourceError={({ url }) => setFailedCanonicalUrl(url)}
+                      placement={{
+                        ...placement,
+                        opalRotation: displayedRotation,
+                        opalScale: displayedScale,
+                      }}
                       alt=""
                       eager
                       sizes="360px"
@@ -489,6 +521,27 @@ export function OpalPlacementEditor({
                 )}
               </output>
             )}
+          </div>
+
+          <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-4 rounded-sm border border-bg/10 bg-ink/35 p-3 sm:gap-5 sm:p-4">
+            <OpalCropNavigator
+              helpId={sourceMapHelpId}
+              onChange={onChange}
+              onSourceError={({ url }) => setFailedCanonicalUrl(url)}
+              placement={placement}
+              source={photoSource}
+              stoneAspect={stoneAspect}
+            />
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-plinth">
+                <ScanSearch aria-hidden="true" className="h-4 w-4" /> Source map
+              </p>
+              <p id={sourceMapHelpId} className="mt-1.5 text-xs leading-5 text-bg/70">
+                {hasPositionRange
+                  ? 'Tap any colour in the complete source image to centre it. The framed box shows the sampled footprint sent to the ring; drag above for fine adjustment.'
+                  : 'This source already uses its closest safe fit. The framed box shows the sampled footprint sent to the ring.'}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -601,11 +654,15 @@ export function OpalPlacementEditor({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3 sm:col-span-2">
             <p className="max-w-[37ch] text-xs leading-4 text-ink-2">
-              {hasExactContour && hasMeasurements
-                ? 'Traced outline at the listed size. We confirm the final fit at your consultation.'
-                : hasMeasurements
-                  ? 'Shown at the listed size. We confirm the exact outline at your consultation.'
-                  : 'Size is estimated until we measure the stone at your consultation.'}
+              {hasPhotoTracedContour && hasMeasurements
+                ? 'Traced outline and catalogue measurements shown. Your maker confirms final seat, stability, and yield.'
+                : hasExactContour && hasMeasurements
+                  ? 'Reviewed silhouette and catalogue measurements shown. Your maker confirms final seat, stability, and yield.'
+                  : hasMeasurements
+                    ? 'Catalogue measurements shown with a supported outline. Your maker confirms final seat, stability, and yield.'
+                    : hasExactContour
+                      ? 'Reviewed silhouette shown at normalized scale. Your maker confirms final measurements and seat.'
+                      : 'Outline scale is normalized until measurements are verified. Your maker confirms final measurements and seat.'}
             </p>
             <button
               type="button"

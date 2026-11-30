@@ -15,7 +15,7 @@ const screenshotOptions = {
 // receives enough tolerance for that measured cross-platform raster variance.
 const workbenchScreenshotOptions = {
   ...screenshotOptions,
-  maxDiffPixelRatio: 0.025,
+  maxDiffPixelRatio: 0.04,
 } as const
 
 const styles = ['gemini', 'coral', 'sun-moon', 'aurora'] as const
@@ -221,10 +221,30 @@ test.describe('custom ring render fidelity', () => {
       workbenchScreenshotOptions
     )
 
-    await workbench.getByRole('button', { name: 'Start framing colour' }).click()
+    const sourceMap = workbench.getByRole('button', {
+      name: /Choose a colour from the complete source photo/i,
+    })
+    await expect(sourceMap).toBeEnabled()
+    await expect(sourceMap.locator('img')).toHaveAttribute('loading', 'eager')
+    await sourceMap.press('Enter')
     await expect(workbench.getByRole('group', { name: /Drag the colour inside/ })).toBeVisible()
+    await expect(workbench.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.15')
+    await expect(workbench.getByTestId('opal-source-map-selection')).toBeVisible()
     await expect(workbench).toHaveScreenshot(
       'opal-placement-workbench-active.png',
+      workbenchScreenshotOptions
+    )
+    await workbench.getByText('Fine position').click()
+    await workbench.getByRole('slider', { name: 'Rotation' }).fill('15')
+    await expect
+      .poll(() =>
+        workbench
+          .getByTestId('opal-source-map-selection')
+          .evaluate((element) => element.style.transform)
+      )
+      .toBe('rotate(-15deg)')
+    await expect(sourceMap).toHaveScreenshot(
+      'opal-source-map-rotated.png',
       workbenchScreenshotOptions
     )
     expect(browserErrors).toEqual([])

@@ -9,6 +9,10 @@ import {
   normalizedBuilderStoneContourPoint,
   type BuilderStoneContourV1,
 } from '@/lib/custom-builder/stone-contour'
+import {
+  soldReferenceContourCalibrations,
+  type SoldReferenceStyle,
+} from '@/lib/custom-builder/sold-reference-contours'
 
 export type StoneDimensions = readonly [width: number, height: number]
 export type CameraVector = readonly [x: number, y: number, z: number]
@@ -430,7 +434,7 @@ export function soldStyleOutlinePoint(
   // Coral's owned sold-ring photographs show a square outer crown wrapped
   // around a softer cushion stone. Keep the exact stone seat unchanged, then
   // lift only the outer diagonal metal toward the square head envelope.
-  if (style !== 'coral' || shape !== 'cushion' || contour || offset <= 0) return point
+  if (style !== 'coral' || shape !== 'cushion' || offset <= 0) return point
 
   const cornerWeight = Math.sin(angle * 2) ** 2
   const cornerLift = cornerWeight * 0.18
@@ -1086,13 +1090,21 @@ export function getStyleBeadCount(
 
   const referenceShape = style === 'aurora' ? 'pear' : 'oval'
   const [referenceWidth, referenceHeight] = stoneDimensions[referenceShape]
+  const referenceCalibration =
+    style in soldReferenceContourCalibrations
+      ? soldReferenceContourCalibrations[style as SoldReferenceStyle]
+      : undefined
+  const referenceContour = referenceCalibration
+    ? getHaloStoneContour(referenceCalibration.contour)
+    : undefined
   const referenceAdaptiveCount = adaptiveOutlinePointCount(
     referenceShape,
     referenceWidth,
     referenceHeight,
     profile.haloOffset,
     profile.beadPitchMm,
-    style
+    style,
+    referenceContour
   )
   const adaptiveCount = adaptiveOutlinePointCount(
     shape,

@@ -480,6 +480,7 @@ describe('custom ring geometry contract', () => {
   test('keeps one exact inner opal seat through every collection construction', () => {
     for (const style of ringStyles) {
       const profile = ringStyleGeometryProfiles[style.id]
+      const contour = getRingStyleReferenceOpal(style.id).visual.contour
       for (let index = 0; index < 360; index += 1) {
         const angle = (index / 360) * Math.PI * 2
         const contours = getBezelWallContourPoints(
@@ -489,14 +490,16 @@ describe('custom ring geometry contract', () => {
           0.4,
           0.5,
           profile.bezelWallOffset,
-          profile.bezelWallThickness
+          profile.bezelWallThickness,
+          contour
         )
         const exactSeat = outlinePoint(
           style.shape,
           angle,
           0.4,
           0.5,
-          profile.bezelWallOffset - profile.bezelWallThickness / 2
+          profile.bezelWallOffset - profile.bezelWallThickness / 2,
+          contour
         )
         expect(contours.inner).toEqual(exactSeat)
       }

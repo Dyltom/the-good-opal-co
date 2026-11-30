@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
-import { defaultRingConfig } from '../config'
+import { applyRingStyle, defaultRingConfig } from '../config'
 import {
   AtelierHandPreviewModal,
   DesignCompareModal,
@@ -58,6 +58,24 @@ describe('RingStudioTools', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /18K gold/i }))
     expect(onSelectMetal).toHaveBeenCalledWith('18k-gold')
+  })
+
+  test('AtelierHandPreviewModal clips traced contours at 1:1 scale without extra zoom', () => {
+    render(
+      <AtelierHandPreviewModal
+        config={applyRingStyle(defaultRingConfig, 'shell')}
+        metalFinish="polished"
+        onClose={vi.fn()}
+      />
+    )
+
+    const clipPath = document.querySelector('#hand-opal-clip path')
+    expect(clipPath).not.toBeNull()
+    // 96-sample traced shell contour produces 95 L segments in the SVG clip path
+    expect(clipPath?.getAttribute('d')?.match(/ L /g)).toHaveLength(95)
+
+    const opalImageContainer = document.querySelector('[data-opal-photo-state]')
+    expect(opalImageContainer?.className).not.toContain('scale-[1.06]')
   })
 
   test('DesignCompareModal renders saved ring concepts and loads one back into the studio', () => {

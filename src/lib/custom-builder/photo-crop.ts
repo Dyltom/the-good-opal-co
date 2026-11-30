@@ -299,3 +299,55 @@ export function computePlacedPhotoCrop(
     height: base.height,
   }
 }
+
+/**
+ * Converts a point chosen on the complete source photograph into the same
+ * bounded placement used by drag controls. The requested point is clamped to
+ * the reviewed face region, so source-map navigation cannot expose background
+ * beyond the crop approved for this opal.
+ */
+export function getPhotoPlacementForSourcePoint(
+  imageWidth: number,
+  imageHeight: number,
+  stoneAspect: number,
+  crop: PhotoCropFocus,
+  placement: PhotoPlacementAdjustment,
+  sourceX: number,
+  sourceY: number
+): PhotoPlacementAdjustment {
+  const scaled = computePhotoCrop(imageWidth, imageHeight, stoneAspect, {
+    ...crop,
+    zoom: clamp(crop.zoom * placement.opalScale, 1, 12),
+  })
+  const safe = computePhotoCrop(imageWidth, imageHeight, stoneAspect, crop)
+  const minimumX = safe.left + scaled.width / 2
+  const maximumX = safe.left + safe.width - scaled.width / 2
+  const minimumY = safe.top + scaled.height / 2
+  const maximumY = safe.top + safe.height - scaled.height / 2
+  const baseX = clamp(crop.focalX, minimumX, maximumX)
+  const baseY = clamp(crop.focalY, minimumY, maximumY)
+
+  const positionForAxis = (
+    requested: number,
+    base: number,
+    minimum: number,
+    maximum: number
+  ): number => {
+    const target = clamp(requested, minimum, maximum)
+    if (target < base && base > minimum) {
+      return ((base - target) / (base - minimum)) * placementPositionLimit
+    }
+    if (target > base && maximum > base) {
+      return -((target - base) / (maximum - base)) * placementPositionLimit
+    }
+    return 0
+  }
+
+  const roundPosition = (value: number) => Math.round(value * 1000) / 1000
+
+  return {
+    ...placement,
+    opalPositionX: roundPosition(positionForAxis(sourceX, baseX, minimumX, maximumX)),
+    opalPositionY: roundPosition(positionForAxis(sourceY, baseY, minimumY, maximumY)),
+  }
+}

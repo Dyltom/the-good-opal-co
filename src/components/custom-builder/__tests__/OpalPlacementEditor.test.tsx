@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react'
 import { createElement } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 import type { BuilderOpal, OpalPlacement } from '../config'
-import { defaultOpalPlacement } from '../config'
+import { defaultOpalPlacement, getRingStyleReferenceOpal } from '../config'
 import { getRenderedStoneAspect, getStyleBeadCount } from '../geometry'
 
 vi.mock('next/image', () => ({
@@ -57,16 +57,33 @@ describe('OpalPlacementEditor', () => {
   test('states crop and outline fidelity without calling a generic outline exact', () => {
     renderEditor(defaultOpalPlacement)
 
-    expect(screen.getByText('Colour from this stone’s photo')).not.toBeNull()
+    expect(screen.getByText('Reviewed colour crop')).not.toBeNull()
     expect(
       screen.getByText(
-        'Choose which part of the stone’s colour shows inside the setting outline. The size and setting stay fixed.'
+        'Choose which part of the stone’s colour shows inside a supported outline preview. The size and setting stay fixed.'
       )
     ).not.toBeNull()
     expect(
-      screen.getByText('Size is estimated until we measure the stone at your consultation.')
+      screen.getByText(
+        'Outline scale is normalized until measurements are verified. Your maker confirms final measurements and seat.'
+      )
     ).not.toBeNull()
     expect(screen.queryByText('Reviewed source photo')).toBeNull()
+  })
+
+  test('labels reviewed canonical silhouettes as supported instead of falsely traced', () => {
+    render(
+      <OpalPlacementEditor
+        metal="sterling-silver"
+        onChange={vi.fn()}
+        opal={getRingStyleReferenceOpal('gemini')}
+        placement={defaultOpalPlacement}
+        style="gemini"
+      />
+    )
+
+    expect(screen.getByText('Reviewed crop + supported outline')).not.toBeNull()
+    expect(screen.queryByText('Reviewed crop + traced outline')).toBeNull()
   })
 
   test('renders halo grains from the shared sold-style geometry profile', () => {
@@ -256,5 +273,56 @@ describe('OpalPlacementEditor', () => {
       opalPositionY: -0.09,
       opalScale: 1.25,
     })
+  })
+
+  test('lets a customer choose colour directly from the complete source map', () => {
+    const onChange = vi.fn()
+    renderEditor(defaultOpalPlacement, onChange)
+    const sourceMap = screen.getByRole('button', {
+      name: 'Choose a colour from the complete source photo',
+    })
+    const image = sourceMap.querySelector('img') as HTMLImageElement
+    const imageFrame = sourceMap.querySelector('span') as HTMLSpanElement
+    Object.defineProperties(image, {
+      naturalHeight: { value: 1000 },
+      naturalWidth: { value: 1200 },
+    })
+    fireEvent.load(image)
+    vi.spyOn(imageFrame, 'getBoundingClientRect').mockReturnValue({
+      bottom: 100,
+      height: 100,
+      left: 0,
+      right: 120,
+      top: 0,
+      width: 120,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+
+    fireEvent.click(sourceMap, { clientX: 70, clientY: 45, detail: 1 })
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({
+      opalScale: 1.15,
+      opalRotation: 0,
+    })
+    expect(onChange.mock.calls[0]?.[0].opalPositionX).not.toBe(0)
+    expect(screen.getByTestId('opal-source-map-selection')).not.toBeNull()
+  })
+
+  test('draws a rotated source footprint opposite the source-image rotation', () => {
+    renderEditor({ ...defaultOpalPlacement, opalRotation: 30, opalScale: 1.25 })
+    const sourceMap = screen.getByTestId('opal-source-map')
+    const image = sourceMap.querySelector('img') as HTMLImageElement
+    Object.defineProperties(image, {
+      naturalHeight: { value: 1000 },
+      naturalWidth: { value: 1200 },
+    })
+    fireEvent.load(image)
+
+    const selection = screen.getByTestId('opal-source-map-selection')
+    expect(selection.style.transform).toBe('rotate(-30deg)')
+    expect(Number.parseFloat(selection.style.width)).toBeLessThan(100 / 3.4 / 1.25)
   })
 })
