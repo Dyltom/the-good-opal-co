@@ -78,6 +78,59 @@ describe('RingStudioTools', () => {
     expect(opalImageContainer?.className).not.toContain('scale-[1.06]')
   })
 
+  test('AtelierHandPreviewModal uses per-hand finger anchors across all 12 skin-tone and finger combos', () => {
+    render(
+      <AtelierHandPreviewModal
+        config={applyRingStyle(defaultRingConfig, 'gemini')}
+        metalFinish="polished"
+        onClose={vi.fn()}
+      />
+    )
+
+    const seenBounds = new Set<string>()
+    for (const skinLabel of ['Porcelain', 'Warm sand', 'Olive', 'Deep espresso'] as const) {
+      fireEvent.click(screen.getByRole('button', { name: skinLabel }))
+      for (const fingerLabel of ['Ring', 'Middle', 'Index'] as const) {
+        fireEvent.click(screen.getByRole('button', { name: fingerLabel }))
+        const stoneBox = document.querySelector('[data-hand-band-bounds]')
+        const bounds = stoneBox?.getAttribute('data-hand-band-bounds')
+        expect(bounds).toBeTruthy()
+        seenBounds.add(`${skinLabel}:${fingerLabel}:${bounds}`)
+      }
+    }
+    expect(seenBounds.size).toBe(12)
+
+    // Verify Olive index finger moved right to its actual skin position (~253..323) instead of old 243..309
+    fireEvent.click(screen.getByRole('button', { name: 'Olive' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Index' }))
+    const oliveIndexBounds = document
+      .querySelector('[data-hand-band-bounds]')
+      ?.getAttribute('data-hand-band-bounds')
+      ?.split(',')
+      .map(Number)
+    expect(oliveIndexBounds?.[0]).toBeGreaterThan(250)
+    expect(oliveIndexBounds?.[1]).toBeGreaterThan(320)
+  })
+
+  test('AtelierHandPreviewModal preserves stone aspect ratio for petite stones on large sizes', () => {
+    render(
+      <AtelierHandPreviewModal
+        config={{ ...applyRingStyle(defaultRingConfig, 'dewdrop'), size: 13 }}
+        metalFinish="hammered"
+        bandWidth="bold"
+        onClose={vi.fn()}
+      />
+    )
+
+    const stoneBox = document.querySelector('[data-hand-band-bounds]') as HTMLElement
+    const widthPct = Number.parseFloat(stoneBox.style.width)
+    const heightPct = Number.parseFloat(stoneBox.style.height)
+    // Stage is 360x450 (0.8 aspect); true aspect ratio of rendered box = (widthPct * 360) / (heightPct * 450)
+    const renderedAspect = (widthPct * 360) / (heightPct * 450)
+    // Dewdrop is 5 x 7 mm -> expected aspect ratio = 5 / 7 ≈ 0.714 (not squashed to 1.0)
+    expect(renderedAspect).toBeCloseTo(5 / 7, 2)
+  })
+
   test('DesignCompareModal renders saved ring concepts and loads one back into the studio', () => {
     const onLoad = vi.fn()
     const onRemove = vi.fn()

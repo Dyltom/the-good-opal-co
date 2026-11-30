@@ -14,7 +14,7 @@ import {
   ringStyles,
 } from './config'
 import type { BuilderOpal, RingConfig } from './config'
-import { outlinePoint, soldStyleOutlinePoint } from './geometry'
+import { cssSilhouetteClipPath, outlinePoint, soldStyleOutlinePoint } from './geometry'
 import { OpalFaceImage } from './OpalFaceImage'
 import {
   bandWidthPresets,
@@ -120,20 +120,47 @@ const SKIN_TONES = [
   },
 ] as const
 
+type SkinToneId = (typeof SKIN_TONES)[number]['id']
 type HandFingerId = 'ring' | 'middle' | 'index'
 
-// Pixel-locked finger coordinates inside the normalized 360x450 (4:5) macro hand plates
-const HAND_FINGERS: readonly {
+interface HandFingerAnchor {
   id: HandFingerId
   label: string
   cx: number
   cy: number
   widthPx: number
-}[] = [
-  { id: 'ring', label: 'Ring finger', cx: 136.8, cy: 279, widthPx: 62 },
-  { id: 'middle', label: 'Middle finger', cx: 204, cy: 254, widthPx: 67 },
-  { id: 'index', label: 'Index finger', cx: 276, cy: 272, widthPx: 66 },
+}
+
+const HAND_FINGER_LABELS: readonly { id: HandFingerId; label: string }[] = [
+  { id: 'ring', label: 'Ring finger' },
+  { id: 'middle', label: 'Middle finger' },
+  { id: 'index', label: 'Index finger' },
 ]
+
+// Individually measured finger coordinates inside each 360x450 (4:5) studio hand plate
+// so every ring band hugs the exact left and right skin edges of all 4 plates.
+const HAND_FINGERS_BY_TONE: Record<SkinToneId, Record<HandFingerId, HandFingerAnchor>> = {
+  porcelain: {
+    ring: { id: 'ring', label: 'Ring finger', cx: 137.0, cy: 276, widthPx: 58 },
+    middle: { id: 'middle', label: 'Middle finger', cx: 202.0, cy: 264, widthPx: 64 },
+    index: { id: 'index', label: 'Index finger', cx: 272.0, cy: 272, widthPx: 68 },
+  },
+  'warm-sand': {
+    ring: { id: 'ring', label: 'Ring finger', cx: 136.0, cy: 276, widthPx: 60 },
+    middle: { id: 'middle', label: 'Middle finger', cx: 203.0, cy: 264, widthPx: 66 },
+    index: { id: 'index', label: 'Index finger', cx: 273.0, cy: 272, widthPx: 70 },
+  },
+  olive: {
+    ring: { id: 'ring', label: 'Ring finger', cx: 138.5, cy: 276, widthPx: 59 },
+    middle: { id: 'middle', label: 'Middle finger', cx: 208.0, cy: 264, widthPx: 66 },
+    index: { id: 'index', label: 'Index finger', cx: 288.0, cy: 272, widthPx: 68 },
+  },
+  deep: {
+    ring: { id: 'ring', label: 'Ring finger', cx: 138.0, cy: 276, widthPx: 58 },
+    middle: { id: 'middle', label: 'Middle finger', cx: 204.0, cy: 264, widthPx: 64 },
+    index: { id: 'index', label: 'Index finger', cx: 280.5, cy: 272, widthPx: 63 },
+  },
+}
 
 const METAL_HAND_COLOURS: Record<
   RingConfig['metal'],
@@ -294,10 +321,10 @@ export function AtelierHandPreviewModal({
   recessFinish?: RecessFinishId
   selectedOpal?: BuilderOpal
 }) {
-  const [skinToneId, setSkinToneId] = useState<(typeof SKIN_TONES)[number]['id']>('warm-sand')
+  const [skinToneId, setSkinToneId] = useState<SkinToneId>('warm-sand')
   const [fingerId, setFingerId] = useState<HandFingerId>('ring')
   const skin = SKIN_TONES.find((tone) => tone.id === skinToneId) ?? SKIN_TONES[1]!
-  const finger = HAND_FINGERS.find((item) => item.id === fingerId) ?? HAND_FINGERS[0]!
+  const finger = HAND_FINGERS_BY_TONE[skin.id][fingerId]
   const sizeRow = getRingSizeInfo(config.size)
   const displayOpal = selectedOpal ?? getRingStyleReferenceOpal(config.style)
   const { widthMm, lengthMm, measured } = getStoneMmDimensions(config, displayOpal)
@@ -314,25 +341,28 @@ export function AtelierHandPreviewModal({
   }, [onClose])
 
   // True millimetre-to-pixel scale derived directly from the photographed finger width,
-  // preserving the stone's exact width-to-length ratio even when clamped to stage limits.
+  // preserving the stone's exact width-to-length ratio across every ring size (US 4 to US 13).
   const stageW = 360
   const stageH = 450
   const fingerWidthPx = finger.widthPx
   const pxPerMm = fingerWidthPx / sizeRow.diameterMm
-  const rawStoneWidthPx = Math.max(22, widthMm * pxPerMm)
-  const rawStoneHeightPx = Math.max(22, lengthMm * pxPerMm)
-  const clampFactor = Math.min(
+  const rawStoneWidthPx = Math.max(1, widthMm * pxPerMm)
+  const rawStoneHeightPx = Math.max(1, lengthMm * pxPerMm)
+  const minAxisPx = 14
+  const floorScale = Math.max(1, minAxisPx / Math.min(rawStoneWidthPx, rawStoneHeightPx))
+  const ceilScale = Math.min(
     1,
-    (fingerWidthPx * 1.18) / rawStoneWidthPx,
-    118 / rawStoneHeightPx
+    (fingerWidthPx * 1.12) / (rawStoneWidthPx * floorScale),
+    112 / (rawStoneHeightPx * floorScale)
   )
-  const stoneWidthPx = rawStoneWidthPx * clampFactor
-  const stoneHeightPx = rawStoneHeightPx * clampFactor
+  const uniformScale = floorScale * ceilScale
+  const stoneWidthPx = rawStoneWidthPx * uniformScale
+  const stoneHeightPx = rawStoneHeightPx * uniformScale
   const stoneContour = displayOpal.visual.contour
   const coveragePct = Math.min(98, Math.round((widthMm / sizeRow.diameterMm) * 100))
   const bandHeightPx = Math.max(
-    7,
-    Math.min(19, bandMm * pxPerMm * (config.band === 'chunky' ? 1.24 : 1))
+    6.5,
+    Math.min(18.5, bandMm * pxPerMm * (config.band === 'chunky' ? 1.24 : 1))
   )
 
   const isBeaded = styleOption.setting === 'beaded'
@@ -343,41 +373,56 @@ export function AtelierHandPreviewModal({
   const stoneRy = stoneHeightPx / 2
   const cx = finger.cx
   const cy = finger.cy
+  const scaleUnit = Math.max(0.68, Math.min(1.22, pxPerMm / 3.6))
 
-  // Gently arched band path hugging flush around the cylindrical finger edges
-  const bandLeft = cx - fingerWidthPx / 2 - 0.8
-  const bandRight = cx + fingerWidthPx / 2 + 0.8
+  // Gently arched band path hugging flush around the exact photographed finger edges
+  const bandLeft = cx - fingerWidthPx / 2 - 1.1
+  const bandRight = cx + fingerWidthPx / 2 + 1.1
   const bandTop = cy - bandHeightPx / 2
   const bandBottom = cy + bandHeightPx / 2
-  const archLift = 1.8
+  const archLift = 1.4
   const bandWrapPath = `
-    M ${bandLeft.toFixed(1)} ${(bandTop + 1.2).toFixed(1)}
-    Q ${cx.toFixed(1)} ${(bandTop - archLift).toFixed(1)} ${bandRight.toFixed(1)} ${(bandTop + 1.2).toFixed(1)}
-    Q ${(bandRight + 0.9).toFixed(1)} ${cy.toFixed(1)} ${bandRight.toFixed(1)} ${(bandBottom - 0.4).toFixed(1)}
-    Q ${cx.toFixed(1)} ${(bandBottom + archLift * 0.7).toFixed(1)} ${bandLeft.toFixed(1)} ${(bandBottom - 0.4).toFixed(1)}
-    Q ${(bandLeft - 0.9).toFixed(1)} ${cy.toFixed(1)} ${bandLeft.toFixed(1)} ${(bandTop + 1.2).toFixed(1)}
+    M ${bandLeft.toFixed(1)} ${(bandTop + 1.1).toFixed(1)}
+    Q ${cx.toFixed(1)} ${(bandTop - archLift).toFixed(1)} ${bandRight.toFixed(1)} ${(bandTop + 1.1).toFixed(1)}
+    Q ${(bandRight + 0.8).toFixed(1)} ${cy.toFixed(1)} ${bandRight.toFixed(1)} ${(bandBottom - 0.3).toFixed(1)}
+    Q ${cx.toFixed(1)} ${(bandBottom + archLift * 0.65).toFixed(1)} ${bandLeft.toFixed(1)} ${(bandBottom - 0.3).toFixed(1)}
+    Q ${(bandLeft - 0.8).toFixed(1)} ${cy.toFixed(1)} ${bandLeft.toFixed(1)} ${(bandTop + 1.1).toFixed(1)}
     Z
   `
-  const bandHighlightLine = `M ${(bandLeft + 4).toFixed(1)} ${(bandTop + 2.2).toFixed(1)} Q ${cx.toFixed(1)} ${(bandTop - archLift + 1.8).toFixed(1)} ${(bandRight - 4).toFixed(1)} ${(bandTop + 2.2).toFixed(1)}`
+  const bandHighlightLine = `M ${(bandLeft + 4).toFixed(1)} ${(bandTop + 2.0).toFixed(1)} Q ${cx.toFixed(1)} ${(bandTop - archLift + 1.6).toFixed(1)} ${(bandRight - 4).toFixed(1)} ${(bandTop + 2.0).toFixed(1)}`
+  const hammeredOffsets = [-0.36, -0.22, -0.07, 0.07, 0.22, 0.36].map(
+    (factor) => factor * Math.max(24, fingerWidthPx - 8)
+  )
 
-  const headShadowPath = buildStoneSvgPath(config.shape, cx + 3.4, cy + 5.2, stoneRx, stoneRy, {
+  const bezelOffset = (isClaw ? 1.2 : 3.0) * scaleUnit
+  const haloBackingOffset = 6.0 * scaleUnit
+  const granuleOffset = 4.15 * scaleUnit
+  const granuleRadius = Math.max(1.65, Math.min(2.55, 2.25 * scaleUnit))
+  const stonePerimeterApprox =
+    Math.PI *
+    (3 * (stoneRx + stoneRy) - Math.sqrt((3 * stoneRx + stoneRy) * (stoneRx + 3 * stoneRy)))
+  const granuleCount = Math.max(14, Math.min(26, Math.round(stonePerimeterApprox / (granuleRadius * 2.55))))
+  const clawRx = Math.max(1.75, Math.min(2.75, 2.35 * scaleUnit))
+  const clawRy = Math.max(1.25, Math.min(1.95, 1.7 * scaleUnit))
+
+  const headShadowPath = buildStoneSvgPath(config.shape, cx + 3.0, cy + 4.6, stoneRx, stoneRy, {
     contour: stoneContour,
-    offsetPx: isBeaded ? 7.8 : 4.2,
+    offsetPx: isBeaded ? haloBackingOffset + 1.2 : bezelOffset + 1.0,
     style: config.style,
   })
   const haloBackingPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
     contour: stoneContour,
-    offsetPx: 6.4,
+    offsetPx: haloBackingOffset,
     style: config.style,
   })
   const bezelOuterPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
     contour: stoneContour,
-    offsetPx: isClaw ? 1.4 : 3.2,
+    offsetPx: bezelOffset,
     style: config.style,
   })
   const bezelInnerSeatPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
     contour: stoneContour,
-    offsetPx: 0.7,
+    offsetPx: 0.7 * scaleUnit,
   })
   const stoneOverlayPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
     contour: stoneContour,
@@ -388,6 +433,7 @@ export function AtelierHandPreviewModal({
     stoneRy,
     stoneContour
   )
+  const stoneCssClipPath = cssSilhouetteClipPath(config.shape, stoneContour)
   const granuleDots = isBeaded
     ? buildGranulePoints(
         config.shape,
@@ -395,8 +441,8 @@ export function AtelierHandPreviewModal({
         cy,
         stoneRx,
         stoneRy,
-        4.4,
-        20,
+        granuleOffset,
+        granuleCount,
         stoneContour,
         config.style
       )
@@ -410,8 +456,15 @@ export function AtelierHandPreviewModal({
   const clawPoints = isClaw
     ? clawAngles.map((deg) => {
         const rad = (deg * Math.PI) / 180
-        const [ox, oy] = outlinePoint(config.shape, rad, stoneRx, stoneRy, 1.2, stoneContour)
-        return { cx: cx + ox, cy: cy - oy, angle: deg }
+        const [ox, oy] = outlinePoint(
+          config.shape,
+          rad,
+          stoneRx,
+          stoneRy,
+          0.9 * scaleUnit,
+          stoneContour
+        )
+        return { cx: cx + ox, cy: cy - oy, angle: -deg }
       })
     : []
 
@@ -546,13 +599,13 @@ export function AtelierHandPreviewModal({
                   />
                 )}
                 {metalFinish === 'hammered' &&
-                  [-22, -13, -4, 5, 14, 23].map((offset, idx) => (
+                  hammeredOffsets.map((offset, idx) => (
                     <ellipse
-                      key={offset}
+                      key={idx}
                       cx={cx + offset}
-                      cy={cy + (idx % 2 === 0 ? -1.1 : 1.1)}
-                      rx="3.8"
-                      ry={Math.max(1.8, bandHeightPx * 0.24)}
+                      cy={cy + (idx % 2 === 0 ? -1.0 : 1.0)}
+                      rx={Math.max(2.6, Math.min(3.8, fingerWidthPx * 0.056))}
+                      ry={Math.max(1.6, bandHeightPx * 0.24)}
                       fill={idx % 2 === 0 ? metalPalette.highlight : metalPalette.dark}
                       fillOpacity={idx % 2 === 0 ? 0.36 : 0.24}
                     />
@@ -592,7 +645,7 @@ export function AtelierHandPreviewModal({
                     key={idx}
                     cx={dot.cx}
                     cy={dot.cy}
-                    r="2.45"
+                    r={granuleRadius.toFixed(2)}
                     fill="url(#hand-granule-grad)"
                     stroke={metalPalette.edge}
                     strokeOpacity="0.48"
@@ -603,13 +656,16 @@ export function AtelierHandPreviewModal({
 
               {/* Layer B: Real photographed Australian opal clipped cleanly to stone silhouette */}
               <div
+                data-hand-finger={finger.id}
+                data-hand-skin={skin.id}
+                data-hand-band-bounds={`${bandLeft.toFixed(1)},${bandRight.toFixed(1)}`}
                 className="pointer-events-none absolute overflow-hidden"
                 style={{
                   left: `${((cx - stoneRx) / stageW) * 100}%`,
                   top: `${((cy - stoneRy) / stageH) * 100}%`,
                   width: `${(stoneWidthPx / stageW) * 100}%`,
                   height: `${(stoneHeightPx / stageH) * 100}%`,
-                  clipPath: 'url(#hand-opal-clip)',
+                  clipPath: stoneCssClipPath ?? 'url(#hand-opal-clip)',
                 }}
               >
                 <OpalFaceImage
@@ -670,8 +726,8 @@ export function AtelierHandPreviewModal({
                     key={pt.angle}
                     cx={pt.cx}
                     cy={pt.cy}
-                    rx="2.6"
-                    ry="1.9"
+                    rx={clawRx.toFixed(2)}
+                    ry={clawRy.toFixed(2)}
                     transform={`rotate(${pt.angle} ${pt.cx} ${pt.cy})`}
                     fill="url(#hand-granule-grad)"
                     stroke={metalPalette.edge}
@@ -733,7 +789,7 @@ export function AtelierHandPreviewModal({
                   Placement finger
                 </p>
                 <div role="group" aria-label="Placement finger" className="mt-2 grid grid-cols-3 gap-1.5">
-                  {HAND_FINGERS.map((item) => {
+                  {HAND_FINGER_LABELS.map((item) => {
                     const active = item.id === fingerId
                     return (
                       <button
