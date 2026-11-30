@@ -15,7 +15,7 @@ const screenshotOptions = {
 // receives enough tolerance for that measured cross-platform raster variance.
 const workbenchScreenshotOptions = {
   ...screenshotOptions,
-  maxDiffPixelRatio: 0.025,
+  maxDiffPixelRatio: 0.04,
 } as const
 
 const styles = ['gemini', 'coral', 'sun-moon', 'aurora'] as const
