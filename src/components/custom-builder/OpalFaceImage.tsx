@@ -23,8 +23,10 @@ interface OpalFaceImageProps {
   clipToStone?: boolean
   eager?: boolean
   opal: BuilderOpal
+  onSourceError?: (source: BuilderOpalPhotoSource) => void
   placement?: OpalPlacement
   sizes: string
+  source?: BuilderOpalPhotoSource
 }
 
 export function OpalFaceImage({
@@ -33,8 +35,10 @@ export function OpalFaceImage({
   clipToStone = false,
   eager = false,
   opal,
+  onSourceError,
   placement,
   sizes,
+  source,
 }: OpalFaceImageProps) {
   const [imageSize, setImageSize] = useState<{
     height: number
@@ -43,7 +47,7 @@ export function OpalFaceImage({
   }>()
   const [failedCanonicalUrl, setFailedCanonicalUrl] = useState<string>()
   const photoSource = useMemo<BuilderOpalPhotoSource>(() => {
-    const preferredPhotoSource = getBuilderOpalPhotoSource(opal)
+    const preferredPhotoSource = source ?? getBuilderOpalPhotoSource(opal)
     return preferredPhotoSource.kind === 'canonical-face' &&
       failedCanonicalUrl === preferredPhotoSource.url
       ? {
@@ -52,7 +56,7 @@ export function OpalFaceImage({
           url: opal.imageUrl,
         }
       : preferredPhotoSource
-  }, [failedCanonicalUrl, opal])
+  }, [failedCanonicalUrl, opal, source])
   const stoneAspect = getRenderedStoneAspect({ shape: opal.visual.silhouette }, opal)
   const currentImageSize = imageSize?.url === photoSource.url ? imageSize : undefined
   const crop = useMemo(() => {
@@ -110,6 +114,7 @@ export function OpalFaceImage({
   const handleError: ComponentProps<typeof Image>['onError'] = () => {
     if (photoSource.kind === 'canonical-face') {
       setFailedCanonicalUrl(photoSource.url)
+      onSourceError?.(photoSource)
     }
   }
 
@@ -128,6 +133,7 @@ export function OpalFaceImage({
     <div
       className={cn('relative overflow-hidden bg-bg/10', silhouetteClass, className)}
       aria-busy={!crop}
+      data-opal-photo-scale={placementScale}
       data-opal-photo-state={crop ? 'ready' : 'loading'}
       data-opal-photo-source={photoSource.kind}
       style={{ aspectRatio: stoneAspect, clipPath: silhouetteClipPath }}

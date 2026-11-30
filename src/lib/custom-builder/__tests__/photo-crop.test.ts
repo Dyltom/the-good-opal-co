@@ -9,6 +9,7 @@ import {
   getPhotoPlacementRotationBounds,
   isPhotoCropRenderable,
   getPhotoPlacementRotationLimit,
+  getPhotoPlacementForSourcePoint,
   rotationCoverScale,
 } from '../photo-crop'
 
@@ -250,5 +251,52 @@ describe('custom builder photo crops', () => {
     })
 
     expect(moved).toEqual(reviewed)
+  })
+
+  test('centres a chosen source-map colour inside the bounded reviewed crop', () => {
+    const focus = { focalX: 0.5, focalY: 0.5, zoom: 4 }
+    const basePlacement = {
+      opalPositionX: 0,
+      opalPositionY: 0,
+      opalRotation: 0,
+      opalScale: 1.5,
+    }
+    const placement = getPhotoPlacementForSourcePoint(
+      1200,
+      1000,
+      0.8,
+      focus,
+      basePlacement,
+      0.53,
+      0.46
+    )
+    const selected = computePlacedPhotoCrop(1200, 1000, 0.8, focus, placement)
+
+    expect(selected.left + selected.width / 2).toBeCloseTo(0.53, 12)
+    expect(selected.top + selected.height / 2).toBeCloseTo(0.46, 12)
+    expect(placement.opalScale).toBe(1.5)
+    expect(placement.opalRotation).toBe(0)
+  })
+
+  test('clamps source-map choices to the reviewed face instead of exposing background', () => {
+    const focus = { focalX: 0.5, focalY: 0.5, zoom: 4 }
+    const placement = getPhotoPlacementForSourcePoint(
+      1200,
+      1000,
+      0.8,
+      focus,
+      {
+        opalPositionX: 0,
+        opalPositionY: 0,
+        opalRotation: 15,
+        opalScale: 1.5,
+      },
+      1,
+      0
+    )
+
+    expect(placement.opalPositionX).toBe(-0.45)
+    expect(placement.opalPositionY).toBe(0.45)
+    expect(placement.opalRotation).toBe(15)
   })
 })

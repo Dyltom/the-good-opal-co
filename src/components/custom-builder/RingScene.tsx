@@ -236,13 +236,13 @@ class ApprovedAssetErrorBoundary extends Component<
 }
 
 const metalColours: Record<RingConfig['metal'], string> = {
-  'sterling-silver': '#dfe1e4',
-  '9ct-gold': '#dfd094',
-  '14k-gold': '#e5c267',
-  '18k-gold': '#efb83c',
-  'white-gold': '#e3dfd5',
-  'rose-gold': '#dfa18c',
-  platinum: '#d4d7dc',
+  'sterling-silver': '#d8dadd',
+  '9ct-gold': '#d8ccb0',
+  '14k-gold': '#dac696',
+  '18k-gold': '#dfc17c',
+  'white-gold': '#dedbd3',
+  'rose-gold': '#d6b2a4',
+  platinum: '#cfd3d8',
 }
 
 function useMetalSurfaceMaps(finish: MetalFinishId): MetalSurfaceMaps | null {
@@ -425,31 +425,31 @@ function SolderGrainMaterial({
   tone: number
 }) {
   const solderColour: Record<RingConfig['metal'], string> = {
-    'sterling-silver': '#e3e5e8',
-    '9ct-gold': '#dbcb8f',
-    '14k-gold': '#e2be62',
-    '18k-gold': '#ecb538',
-    'white-gold': '#e0dcd2',
-    'rose-gold': '#db9d88',
-    platinum: '#d2d5da',
+    'sterling-silver': '#dcdee1',
+    '9ct-gold': '#d5c9ac',
+    '14k-gold': '#d7c292',
+    '18k-gold': '#dcbe78',
+    'white-gold': '#dbd8d0',
+    'rose-gold': '#d3afa1',
+    platinum: '#cdd1d6',
   }
   const organicSolderColour: Record<RingConfig['metal'], string> = {
-    'sterling-silver': '#dde0e3',
-    '9ct-gold': '#d4c488',
-    '14k-gold': '#dbb75c',
-    '18k-gold': '#e5ae34',
-    'white-gold': '#dad6cc',
-    'rose-gold': '#d49681',
-    platinum: '#cbd0d6',
+    'sterling-silver': '#d6d8db',
+    '9ct-gold': '#cfc3a6',
+    '14k-gold': '#d1bc8c',
+    '18k-gold': '#d6b872',
+    'white-gold': '#d5d2ca',
+    'rose-gold': '#cca89a',
+    platinum: '#c7cbd1',
   }
   const facetedSolderColour: Record<RingConfig['metal'], string> = {
-    'sterling-silver': '#e0e2e5',
-    '9ct-gold': '#d7c78b',
-    '14k-gold': '#deba5f',
-    '18k-gold': '#e8b136',
-    'white-gold': '#ddd9cf',
-    'rose-gold': '#d79984',
-    platinum: '#ced2d8',
+    'sterling-silver': '#d9dbde',
+    '9ct-gold': '#d2c6a9',
+    '14k-gold': '#d4bf8f',
+    '18k-gold': '#d9bb75',
+    'white-gold': '#d8d5cd',
+    'rose-gold': '#d0ac9e',
+    platinum: '#cacfd4',
   }
 
   const colour = new Color(
@@ -748,18 +748,18 @@ const photoGlossFragmentShader = /* glsl */ `
     float phase = sin((vUv.x * 5.2 + vUv.y * 4.1) + dot(normal + galleryLight * 0.35, vec3(2.8, 3.4, 1.9)));
     vec3 flashTint = mix(uFlashPrimary, uFlashSecondary, phase * 0.5 + 0.5);
 
-    // Optical rolling play-of-colour band that awakens when sweeping studio light
+    // Subtle neutral dome catchlight at rest; optical colour sweep activates only when dragging light angle
     float sweepWave = sin((vUv.x * 7.5 - vUv.y * 5.2) + galleryLight.x * 6.4);
-    float rollingFire = smoothstep(0.32, 0.96, sweepWave) * (0.28 + 0.72 * softWindow) * uSweepStrength;
+    float rollingFire = smoothstep(0.38, 0.96, sweepWave) * (0.24 + 0.76 * softWindow) * uSweepStrength;
     vec3 fireColour = mix(uFlashSecondary, uFlashPrimary, smoothstep(-0.6, 0.6, sin(vUv.y * 8.0 + galleryLight.x * 4.2)));
 
     vec3 highlightColour =
-      vec3(1.0, 0.995, 0.985) * (crispWindow * 0.24 + softWindow * 0.045 + rimGlint * 0.055) +
-      flashTint * (fresnel * 0.16) +
-      fireColour * (rollingFire * 0.34);
+      vec3(0.995, 0.995, 0.992) * (crispWindow * 0.2 + softWindow * 0.032 + rimGlint * 0.038 + fresnel * 0.04) +
+      flashTint * (fresnel * 0.04 * uSweepStrength) +
+      fireColour * (rollingFire * 0.16);
     float alpha = min(
-      0.42,
-      crispWindow * 0.24 + softWindow * 0.045 + rimGlint * 0.055 + fresnel * 0.13 + rollingFire * 0.24
+      0.34,
+      crispWindow * 0.2 + softWindow * 0.032 + rimGlint * 0.038 + fresnel * 0.04 + rollingFire * 0.14
     );
     gl_FragColor = vec4(highlightColour, alpha);
   }
@@ -1030,12 +1030,12 @@ function OpalCabochon({
             map={photoTexture}
             color="#ffffff"
             clearcoat={0.94}
-            clearcoatRoughness={0.045}
-            envMapIntensity={0.38}
+            clearcoatRoughness={0.075}
+            envMapIntensity={0.1}
             ior={1.45}
             metalness={0}
             roughness={0.14}
-            specularIntensity={0.58}
+            specularIntensity={0.28}
             toneMapped={false}
           />
           <meshPhysicalMaterial
@@ -3051,8 +3051,8 @@ export function RingScene({
         {/* Wide luminous lower plinth bounce illuminating the underside & front curve of the shank */}
         <Lightformer
           form="circle"
-          intensity={studioPreset.isDark ? 1.05 : 1.55}
-          color={studioPreset.isDark ? '#c6d0da' : '#f4eee4'}
+          intensity={studioPreset.isDark ? 1.05 : 1.5}
+          color={studioPreset.isDark ? '#c4cbd4' : '#f2eee7'}
           position={[0, -5.5, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           scale={16}
@@ -3060,8 +3060,8 @@ export function RingScene({
         {/* Primary overhead macro jewellery silk softbox */}
         <Lightformer
           form="rect"
-          intensity={studioPreset.isDark ? 2.75 : 2.35}
-          color="#fffdf8"
+          intensity={studioPreset.isDark ? 2.65 : 2.25}
+          color="#fcfbf8"
           position={[-0.4, 5.2, 2.2]}
           rotation={[Math.PI / 2.6, 0, 0]}
           scale={[8.6, 4.8, 1]}
@@ -3069,34 +3069,34 @@ export function RingScene({
         {/* Broad front camera-side fill diffuser so curved band front never crushes dark */}
         <Lightformer
           form="rect"
-          intensity={studioPreset.isDark ? 1.8 : 1.5}
-          color="#faf6ef"
+          intensity={studioPreset.isDark ? 1.75 : 1.45}
+          color="#f8f6f2"
           position={[-0.8, 0.8, 6.2]}
           scale={[9.5, 6.0, 1]}
         />
         {/* Broad overhead back-rim catchlight separating metal edge from backdrop */}
         <Lightformer
           form="rect"
-          intensity={studioPreset.isDark ? 3.2 : 2.6}
+          intensity={studioPreset.isDark ? 3.1 : 2.5}
           color="#ffffff"
           position={[0.3, 4.6, -4.6]}
           rotation={[Math.PI / 5, 0, 0]}
           scale={[7.5, 1.8, 1]}
         />
-        {/* Cool studio sky wrap diffuser (left) */}
+        {/* Neutral studio silk wrap diffuser (left) */}
         <Lightformer
           form="rect"
-          intensity={1.95}
-          color="#edf4f8"
+          intensity={1.75}
+          color="#f5f6f7"
           position={[-5.4, 1.4, 1.8]}
           rotation={[0, Math.PI / 2.1, 0]}
           scale={[7.2, 4.2, 1]}
         />
-        {/* Warm champagne bounce diffuser (right) */}
+        {/* Neutral studio bounce diffuser (right) */}
         <Lightformer
           form="rect"
-          intensity={1.85}
-          color="#fff1da"
+          intensity={1.7}
+          color="#f7f5f0"
           position={[5.4, 1.0, 1.8]}
           rotation={[0, -Math.PI / 2.1, 0]}
           scale={[7.2, 4.2, 1]}

@@ -19,6 +19,7 @@ import {
   outlinePoint,
   soldStyleOutlinePoint,
 } from '../geometry'
+import { soldReferenceContourCalibrations } from '@/lib/custom-builder/sold-reference-contours'
 
 describe('sold ring style geometry', () => {
   test('maps each named sold construction to its photographed silhouette', () => {
@@ -30,7 +31,7 @@ describe('sold ring style geometry', () => {
       { id: 'crown', setting: 'claw-8', shape: 'oval' },
       { id: 'dewdrop', setting: 'claw-4', shape: 'oval' },
       { id: 'horizon', setting: 'bezel', shape: 'oval' },
-      { id: 'shell', setting: 'bezel', shape: 'heart' },
+      { id: 'shell', setting: 'bezel', shape: 'pear' },
     ])
   })
 
@@ -81,6 +82,50 @@ describe('sold ring style geometry', () => {
     expect((outerHalfWidth * 2) / 1).toBeGreaterThanOrEqual(1.1)
     expect((outerHalfWidth * 2) / 1).toBeLessThanOrEqual(1.12)
   })
+
+  test('keeps Coral square outer metal around its softer reviewed stone trace', () => {
+    const coral = ringStyleGeometryProfiles.coral
+    const contour = soldReferenceContourCalibrations.coral.contour
+    const angle = Math.PI / 4
+    const variedOffset =
+      coral.bezelWallOffset +
+      coral.bezelWallThickness / 2 +
+      getSoldStyleOuterVariation('coral', angle)
+    const unliftedOuter = outlinePoint('cushion', angle, 0.5, 0.5, variedOffset, contour)
+    const wall = getBezelWallContourPoints(
+      'coral',
+      'cushion',
+      angle,
+      0.5,
+      0.5,
+      coral.bezelWallOffset,
+      coral.bezelWallThickness,
+      contour
+    )
+
+    expect(Math.abs(wall.outer[0])).toBeGreaterThan(Math.abs(unliftedOuter[0]))
+    expect(Math.abs(wall.outer[1])).toBeGreaterThan(Math.abs(unliftedOuter[1]))
+    expect(wall.inner).toEqual(
+      outlinePoint(
+        'cushion',
+        angle,
+        0.5,
+        0.5,
+        coral.bezelWallOffset - coral.bezelWallThickness / 2,
+        contour
+      )
+    )
+  })
+
+  test.each(['sun-moon', 'aurora'] as const)(
+    'preserves the sold %s grain count around its reviewed reference contour',
+    (style) => {
+      const shape = style === 'aurora' ? 'pear' : 'oval'
+      expect(
+        getStyleBeadCount(style, shape, 0.4, 0.5, soldReferenceContourCalibrations[style].contour)
+      ).toBe(ringStyleGeometryProfiles[style].beadCount)
+    }
+  )
 
   test('tapers every sold shank into the setting instead of flaring at the join', () => {
     expect(

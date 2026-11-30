@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { ArrowRight, Check, Ruler, Sparkles, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BezelRingIcon, OpalCabochonIcon } from '@/components/icons/OpalIcons'
+import type { BuilderStoneContourV1 } from '@/lib/custom-builder/stone-contour'
 import {
   getRingStyleReferenceOpal,
   metals,
@@ -13,6 +14,7 @@ import {
   ringStyles,
 } from './config'
 import type { BuilderOpal, RingConfig } from './config'
+import { outlinePoint, soldStyleOutlinePoint } from './geometry'
 import { OpalFaceImage } from './OpalFaceImage'
 import {
   bandWidthPresets,
@@ -145,39 +147,39 @@ const METAL_HAND_COLOURS: Record<
     edge: '#42464e',
   },
   '9ct-gold': {
-    highlight: '#fff9e6',
-    light: '#f1e4b8',
-    mid: '#d7c582',
-    dark: '#928044',
-    edge: '#584a20',
+    highlight: '#faf6eb',
+    light: '#e6dec6',
+    mid: '#d1c5a4',
+    dark: '#8d8161',
+    edge: '#554d37',
   },
   '14k-gold': {
-    highlight: '#fff7d8',
-    light: '#f5dc95',
-    mid: '#deb759',
-    dark: '#967222',
-    edge: '#5a410d',
+    highlight: '#faf4e2',
+    light: '#e8d9b2',
+    mid: '#d4be88',
+    dark: '#8f7948',
+    edge: '#564726',
   },
   '18k-gold': {
-    highlight: '#fff3c4',
-    light: '#fbd670',
-    mid: '#e8ae2f',
-    dark: '#996c0f',
-    edge: '#5c3d05',
+    highlight: '#faf1d8',
+    light: '#ebd49b',
+    mid: '#d8b970',
+    dark: '#917435',
+    edge: '#564319',
   },
   'white-gold': {
     highlight: '#ffffff',
-    light: '#f0ede6',
-    mid: '#d5d0c6',
-    dark: '#88837a',
-    edge: '#4a4741',
+    light: '#eeece6',
+    mid: '#d3cfc6',
+    dark: '#86827a',
+    edge: '#494641',
   },
   'rose-gold': {
-    highlight: '#fff2ec',
-    light: '#f4c8b8',
-    mid: '#d99882',
-    dark: '#915845',
-    edge: '#562f22',
+    highlight: '#faf2ee',
+    light: '#e6ccc2',
+    mid: '#cfa89a',
+    dark: '#8b6558',
+    edge: '#52382f',
   },
   platinum: {
     highlight: '#fafcff',
@@ -214,35 +216,25 @@ function buildStoneSvgPath(
   cx: number,
   cy: number,
   rx: number,
-  ry: number
+  ry: number,
+  options?: {
+    contour?: BuilderStoneContourV1
+    offsetPx?: number
+    style?: RingConfig['style']
+  }
 ): string {
+  const contour = options?.contour
+  const offsetPx = options?.offsetPx ?? 0
+  const style = options?.style
+  const steps = contour?.radii.length ?? 64
   const pts: string[] = []
-  const steps = 48
   for (let i = 0; i < steps; i += 1) {
-    const t = (i / steps) * Math.PI * 2
-    let x = Math.cos(t) * rx
-    let y = Math.sin(t) * ry
-
-    if (shape === 'pear') {
-      // Teardrop / pear pointing toward fingertip (top = -y)
-      const ny = Math.sin(t)
-      const taper = ny < 0 ? 1 - Math.abs(ny) * 0.44 : 1 + ny * 0.08
-      x = Math.cos(t) * rx * taper
-      y = ny * ry
-    } else if (shape === 'cushion') {
-      const cos = Math.cos(t)
-      const sin = Math.sin(t)
-      x = Math.sign(cos) * Math.pow(Math.abs(cos), 0.72) * rx
-      y = Math.sign(sin) * Math.pow(Math.abs(sin), 0.72) * ry
-    } else if (shape === 'heart') {
-      // Classic parametric heart normalized to rx/ry
-      const hx = 16 * Math.pow(Math.sin(t), 3)
-      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
-      x = (hx / 16.5) * rx
-      y = (hy / 15.5) * ry
-    }
-
-    pts.push(`${i === 0 ? 'M' : 'L'} ${(cx + x).toFixed(2)} ${(cy + y).toFixed(2)}`)
+    const angle = (i / steps) * Math.PI * 2
+    const [x, y] =
+      style && offsetPx > 0
+        ? soldStyleOutlinePoint(style, shape, angle, rx, ry, offsetPx, contour)
+        : outlinePoint(shape, angle, rx, ry, offsetPx, contour)
+    pts.push(`${i === 0 ? 'M' : 'L'} ${(cx + x).toFixed(2)} ${(cy - y).toFixed(2)}`)
   }
   return `${pts.join(' ')} Z`
 }
@@ -253,56 +245,34 @@ function buildGranulePoints(
   cy: number,
   rx: number,
   ry: number,
-  count = 18
+  offsetPx: number,
+  count = 18,
+  contour?: BuilderStoneContourV1,
+  style?: RingConfig['style']
 ): Array<{ cx: number; cy: number }> {
   return Array.from({ length: count }, (_, i) => {
-    const t = (i / count) * Math.PI * 2
-    let x = Math.cos(t) * rx
-    let y = Math.sin(t) * ry
-    if (shape === 'pear') {
-      const ny = Math.sin(t)
-      const taper = ny < 0 ? 1 - Math.abs(ny) * 0.44 : 1 + ny * 0.08
-      x = Math.cos(t) * rx * taper
-      y = ny * ry
-    } else if (shape === 'cushion') {
-      const cos = Math.cos(t)
-      const sin = Math.sin(t)
-      x = Math.sign(cos) * Math.pow(Math.abs(cos), 0.72) * rx
-      y = Math.sign(sin) * Math.pow(Math.abs(sin), 0.72) * ry
-    } else if (shape === 'heart') {
-      const hx = 16 * Math.pow(Math.sin(t), 3)
-      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
-      x = (hx / 16.5) * rx
-      y = (hy / 15.5) * ry
-    }
-    return { cx: cx + x, cy: cy + y }
+    const angle = (i / count) * Math.PI * 2
+    const [x, y] = style
+      ? soldStyleOutlinePoint(style, shape, angle, rx, ry, offsetPx, contour)
+      : outlinePoint(shape, angle, rx, ry, offsetPx, contour)
+    return { cx: cx + x, cy: cy - y }
   })
 }
 
-function buildNormalizedStoneClipPath(shape: RingConfig['shape']): string {
+function buildNormalizedStoneClipPath(
+  shape: RingConfig['shape'],
+  rx: number,
+  ry: number,
+  contour?: BuilderStoneContourV1
+): string {
+  const steps = contour?.radii.length ?? 64
   const pts: string[] = []
-  const steps = 48
   for (let i = 0; i < steps; i += 1) {
-    const t = (i / steps) * Math.PI * 2
-    let nx = Math.cos(t) * 0.5
-    let ny = Math.sin(t) * 0.5
-    if (shape === 'pear') {
-      const sinT = Math.sin(t)
-      const taper = sinT < 0 ? 1 - Math.abs(sinT) * 0.44 : 1 + sinT * 0.08
-      nx = Math.cos(t) * 0.5 * taper
-      ny = sinT * 0.5
-    } else if (shape === 'cushion') {
-      const cos = Math.cos(t)
-      const sin = Math.sin(t)
-      nx = Math.sign(cos) * Math.pow(Math.abs(cos), 0.72) * 0.5
-      ny = Math.sign(sin) * Math.pow(Math.abs(sin), 0.72) * 0.5
-    } else if (shape === 'heart') {
-      const hx = 16 * Math.pow(Math.sin(t), 3)
-      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
-      nx = (hx / 16.5) * 0.5
-      ny = (hy / 15.5) * 0.5
-    }
-    pts.push(`${i === 0 ? 'M' : 'L'} ${(0.5 + nx).toFixed(4)} ${(0.5 + ny).toFixed(4)}`)
+    const angle = (i / steps) * Math.PI * 2
+    const [x, y] = outlinePoint(shape, angle, rx, ry, 0, contour)
+    const nx = Math.max(0, Math.min(1, 0.5 + x / (rx * 2)))
+    const ny = Math.max(0, Math.min(1, 0.5 - y / (ry * 2)))
+    pts.push(`${i === 0 ? 'M' : 'L'} ${nx.toFixed(4)} ${ny.toFixed(4)}`)
   }
   return `${pts.join(' ')} Z`
 }
@@ -343,13 +313,22 @@ export function AtelierHandPreviewModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  // True millimetre-to-pixel scale derived directly from the photographed finger width
+  // True millimetre-to-pixel scale derived directly from the photographed finger width,
+  // preserving the stone's exact width-to-length ratio even when clamped to stage limits.
   const stageW = 360
   const stageH = 450
   const fingerWidthPx = finger.widthPx
   const pxPerMm = fingerWidthPx / sizeRow.diameterMm
-  const stoneWidthPx = Math.min(fingerWidthPx * 1.18, Math.max(22, widthMm * pxPerMm))
-  const stoneHeightPx = Math.min(118, Math.max(22, lengthMm * pxPerMm))
+  const rawStoneWidthPx = Math.max(22, widthMm * pxPerMm)
+  const rawStoneHeightPx = Math.max(22, lengthMm * pxPerMm)
+  const clampFactor = Math.min(
+    1,
+    (fingerWidthPx * 1.18) / rawStoneWidthPx,
+    118 / rawStoneHeightPx
+  )
+  const stoneWidthPx = rawStoneWidthPx * clampFactor
+  const stoneHeightPx = rawStoneHeightPx * clampFactor
+  const stoneContour = displayOpal.visual.contour
   const coveragePct = Math.min(98, Math.round((widthMm / sizeRow.diameterMm) * 100))
   const bandHeightPx = Math.max(
     7,
@@ -381,26 +360,46 @@ export function AtelierHandPreviewModal({
   `
   const bandHighlightLine = `M ${(bandLeft + 4).toFixed(1)} ${(bandTop + 2.2).toFixed(1)} Q ${cx.toFixed(1)} ${(bandTop - archLift + 1.8).toFixed(1)} ${(bandRight - 4).toFixed(1)} ${(bandTop + 2.2).toFixed(1)}`
 
-  const headShadowPath = buildStoneSvgPath(
+  const headShadowPath = buildStoneSvgPath(config.shape, cx + 3.4, cy + 5.2, stoneRx, stoneRy, {
+    contour: stoneContour,
+    offsetPx: isBeaded ? 7.8 : 4.2,
+    style: config.style,
+  })
+  const haloBackingPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
+    contour: stoneContour,
+    offsetPx: 6.4,
+    style: config.style,
+  })
+  const bezelOuterPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
+    contour: stoneContour,
+    offsetPx: isClaw ? 1.4 : 3.2,
+    style: config.style,
+  })
+  const bezelInnerSeatPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
+    contour: stoneContour,
+    offsetPx: 0.7,
+  })
+  const stoneOverlayPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy, {
+    contour: stoneContour,
+  })
+  const normalizedClipPath = buildNormalizedStoneClipPath(
     config.shape,
-    cx + 3.4,
-    cy + 5.2,
-    stoneRx + (isBeaded ? 7.8 : 4.2),
-    stoneRy + (isBeaded ? 7.8 : 4.2)
+    stoneRx,
+    stoneRy,
+    stoneContour
   )
-  const haloBackingPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx + 6.4, stoneRy + 6.4)
-  const bezelOuterPath = buildStoneSvgPath(
-    config.shape,
-    cx,
-    cy,
-    stoneRx + (isClaw ? 1.4 : 3.2),
-    stoneRy + (isClaw ? 1.4 : 3.2)
-  )
-  const bezelInnerSeatPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx + 0.7, stoneRy + 0.7)
-  const stoneOverlayPath = buildStoneSvgPath(config.shape, cx, cy, stoneRx, stoneRy)
-  const normalizedClipPath = buildNormalizedStoneClipPath(config.shape)
   const granuleDots = isBeaded
-    ? buildGranulePoints(config.shape, cx, cy, stoneRx + 4.4, stoneRy + 4.4, 20)
+    ? buildGranulePoints(
+        config.shape,
+        cx,
+        cy,
+        stoneRx,
+        stoneRy,
+        4.4,
+        20,
+        stoneContour,
+        config.style
+      )
     : []
   const clawAngles =
     clawCount === 8
@@ -411,9 +410,8 @@ export function AtelierHandPreviewModal({
   const clawPoints = isClaw
     ? clawAngles.map((deg) => {
         const rad = (deg * Math.PI) / 180
-        const ox = Math.cos(rad) * (stoneRx + 1.2)
-        const oy = Math.sin(rad) * (stoneRy + 1.2)
-        return { cx: cx + ox, cy: cy + oy, angle: deg }
+        const [ox, oy] = outlinePoint(config.shape, rad, stoneRx, stoneRy, 1.2, stoneContour)
+        return { cx: cx + ox, cy: cy - oy, angle: deg }
       })
     : []
 
@@ -620,7 +618,7 @@ export function AtelierHandPreviewModal({
                   alt=""
                   clipToStone={false}
                   sizes="120px"
-                  className="h-full w-full scale-[1.06] object-cover"
+                  className="h-full w-full"
                 />
               </div>
 

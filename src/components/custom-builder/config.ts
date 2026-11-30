@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { BuilderStoneContourV1 } from '@/lib/custom-builder/stone-contour'
+import { soldReferenceContourCalibrations } from '@/lib/custom-builder/sold-reference-contours'
 
 export const metalIds = [
   'sterling-silver',
@@ -31,13 +32,13 @@ export const styleIds = [
  */
 export const proceduralRingModelVersions: Readonly<Record<(typeof styleIds)[number], string>> = {
   gemini: 'procedural-v4',
-  coral: 'procedural-v4',
+  coral: 'procedural-v5',
   'sun-moon': 'procedural-v3',
-  aurora: 'procedural-v3',
+  aurora: 'procedural-v4',
   crown: 'procedural-v1',
   dewdrop: 'procedural-v1',
   horizon: 'procedural-v1',
-  shell: 'procedural-v1',
+  shell: 'procedural-v2',
 }
 
 export const ringConfigSchema = z.object({
@@ -107,6 +108,7 @@ export interface BuilderOpal {
       url: string
     }
     contour?: BuilderStoneContourV1
+    contourEvidence?: 'maker-drawing' | 'photo-traced' | 'supported-silhouette'
     recommendedStyle: RingConfig['style']
     textureCrop?: {
       focalX: number
@@ -590,14 +592,14 @@ export const metals: readonly ConfigOption<RingConfig['metal']>[] = [
     id: 'sterling-silver',
     label: 'Sterling silver',
     detail: 'Bright, cool finish',
-    colour: '#dfe1e4',
+    colour: '#d6d8db',
   },
-  { id: '9ct-gold', label: '9ct gold', detail: 'Warm yellow gold', colour: '#dfd094' },
-  { id: '14k-gold', label: '14K gold', detail: 'Richer yellow gold', colour: '#e5c267' },
-  { id: '18k-gold', label: '18K gold', detail: 'Deepest yellow gold', colour: '#efb83c' },
-  { id: 'white-gold', label: '9ct white gold', detail: 'Cool polished finish', colour: '#e3dfd5' },
-  { id: 'rose-gold', label: '9ct rose gold', detail: 'Soft blush tone', colour: '#dfa18c' },
-  { id: 'platinum', label: 'Platinum', detail: 'Dense pale lustre', colour: '#d4d7dc' },
+  { id: '9ct-gold', label: '9ct gold', detail: 'Warm yellow gold', colour: '#d6cbb0' },
+  { id: '14k-gold', label: '14K gold', detail: 'Richer yellow gold', colour: '#d8c593' },
+  { id: '18k-gold', label: '18K gold', detail: 'Deepest yellow gold', colour: '#dcc07a' },
+  { id: 'white-gold', label: '9ct white gold', detail: 'Cool polished finish', colour: '#dddad2' },
+  { id: 'rose-gold', label: '9ct rose gold', detail: 'Soft blush tone', colour: '#d4b1a4' },
+  { id: 'platinum', label: 'Platinum', detail: 'Dense pale lustre', colour: '#cfd3d8' },
 ]
 
 export const stones: readonly ConfigOption<RingConfig['stone']>[] = [
@@ -650,6 +652,8 @@ export const ringStyles: readonly RingStyleOption[] = [
         patternSeed: 19,
         evidence: 'catalogue',
         photoFit: 'reviewed',
+        contour: soldReferenceContourCalibrations.gemini.contour,
+        contourEvidence: 'supported-silhouette',
         recommendedStyle: 'gemini',
         textureCrop: { focalX: 0.528, focalY: 0.524, zoom: 8.2 },
         dimensionsMm: { width: 8, length: 10, depth: 3 },
@@ -676,6 +680,8 @@ export const ringStyles: readonly RingStyleOption[] = [
         patternSeed: 29,
         evidence: 'catalogue',
         photoFit: 'reviewed',
+        contour: soldReferenceContourCalibrations.coral.contour,
+        contourEvidence: 'photo-traced',
         recommendedStyle: 'coral',
         textureCrop: { focalX: 0.503, focalY: 0.487, zoom: 6.26 },
         dimensionsMm: { width: 10, length: 10, depth: 3 },
@@ -702,6 +708,8 @@ export const ringStyles: readonly RingStyleOption[] = [
         patternSeed: 41,
         evidence: 'catalogue',
         photoFit: 'reviewed',
+        contour: soldReferenceContourCalibrations['sun-moon'].contour,
+        contourEvidence: 'supported-silhouette',
         recommendedStyle: 'sun-moon',
         textureCrop: { focalX: 0.5, focalY: 0.49, zoom: 7.5 },
         dimensionsMm: { width: 8, length: 10, depth: 3 },
@@ -728,6 +736,8 @@ export const ringStyles: readonly RingStyleOption[] = [
         patternSeed: 53,
         evidence: 'catalogue',
         photoFit: 'reviewed',
+        contour: soldReferenceContourCalibrations.aurora.contour,
+        contourEvidence: 'supported-silhouette',
         recommendedStyle: 'aurora',
         textureCrop: { focalX: 0.5, focalY: 0.486, zoom: 8.45 },
         dimensionsMm: { width: 8, length: 10, depth: 3 },
@@ -755,7 +765,7 @@ export const ringStyles: readonly RingStyleOption[] = [
         evidence: 'catalogue',
         photoFit: 'reviewed',
         recommendedStyle: 'crown',
-        textureCrop: { focalX: 0.47, focalY: 0.53, zoom: 6.4 },
+        textureCrop: { focalX: 0.468, focalY: 0.493, zoom: 2.9, rotation: 18 },
         dimensionsMm: { width: 12, length: 16, depth: 4 },
       },
     },
@@ -781,7 +791,7 @@ export const ringStyles: readonly RingStyleOption[] = [
         evidence: 'catalogue',
         photoFit: 'reviewed',
         recommendedStyle: 'dewdrop',
-        textureCrop: { focalX: 0.506, focalY: 0.518, zoom: 12 },
+        textureCrop: { focalX: 0.506, focalY: 0.519, zoom: 11.8 },
         dimensionsMm: { width: 5, length: 7, depth: 2.5 },
       },
     },
@@ -799,7 +809,7 @@ export const ringStyles: readonly RingStyleOption[] = [
       renderStone: 'crystal',
       visual: {
         silhouette: 'oval',
-        aspectRatio: 1.29,
+        aspectRatio: 1.22,
         bodyColour: '#d9dde0',
         flashColours: ['#7c8cff', '#45f08a', '#ffb070'],
         transmission: 0.22,
@@ -807,8 +817,8 @@ export const ringStyles: readonly RingStyleOption[] = [
         evidence: 'catalogue',
         photoFit: 'reviewed',
         recommendedStyle: 'horizon',
-        textureCrop: { focalX: 0.5, focalY: 0.51, zoom: 10.5 },
-        dimensionsMm: { width: 7, length: 9, depth: 3 },
+        textureCrop: { focalX: 0.522, focalY: 0.504, zoom: 6.06, rotation: 90 },
+        dimensionsMm: { width: 7, length: 8.5, depth: 3 },
       },
     },
   },
@@ -816,7 +826,7 @@ export const ringStyles: readonly RingStyleOption[] = [
     id: 'shell',
     label: 'Shell',
     detail: 'Carved freeform opal hugged by a fine bezel',
-    shape: 'heart',
+    shape: 'pear',
     setting: 'bezel',
     band: 'thin',
     referenceName: 'Crystal Opal Shell Ring',
@@ -824,17 +834,19 @@ export const ringStyles: readonly RingStyleOption[] = [
     referenceOpal: {
       renderStone: 'crystal',
       visual: {
-        silhouette: 'heart',
-        aspectRatio: 1,
+        silhouette: 'pear',
+        aspectRatio: 1.116,
         bodyColour: '#e1e5e2',
         flashColours: ['#45f070', '#3ad6ff', '#c9ff4a'],
         transmission: 0.2,
         patternSeed: 73,
         evidence: 'catalogue',
         photoFit: 'reviewed',
+        contour: soldReferenceContourCalibrations.shell.contour,
+        contourEvidence: 'photo-traced',
         recommendedStyle: 'shell',
-        textureCrop: { focalX: 0.505, focalY: 0.475, zoom: 6 },
-        dimensionsMm: { width: 10, length: 10, depth: 3 },
+        textureCrop: { focalX: 0.505, focalY: 0.46, zoom: 3.58 },
+        dimensionsMm: { width: 9, length: 10, depth: 3 },
       },
     },
   },

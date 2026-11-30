@@ -171,6 +171,7 @@ const cataloguePhotoProfiles: Record<
     | 'textureCrop'
     | 'photoFit'
     | 'contour'
+    | 'contourEvidence'
   >
 > = {
   'mintabie-dark-opal-heart-055-cts': {
@@ -179,6 +180,7 @@ const cataloguePhotoProfiles: Record<
     evidence: 'catalogue',
     recommendedStyle: 'coral',
     contour: mintabieHeart055Contour,
+    contourEvidence: 'photo-traced',
     textureCrop: { focalX: 0.4875, focalY: 0.532, zoom: 3.2 },
     photoFit: 'reviewed',
   },
@@ -405,6 +407,7 @@ function cmsReviewedProfile(
     patternSeed: 0,
     photoFit: 'reviewed',
     contour,
+    contourEvidence: contour ? 'photo-traced' : undefined,
     dimensionsMm,
     dimensionEvidence: dimensionsMm ? 'catalogue' : undefined,
   }
@@ -608,6 +611,13 @@ export function createOpalVisualProfile(
   const baseVisual = managed ?? approvedReviewed ?? approvedCataloguePhoto ?? silhouette
   const baseContour =
     'contour' in baseVisual ? parseBuilderStoneContour(baseVisual.contour) : undefined
+  const baseContourEvidence =
+    'contourEvidence' in baseVisual &&
+    (baseVisual.contourEvidence === 'maker-drawing' ||
+      baseVisual.contourEvidence === 'photo-traced' ||
+      baseVisual.contourEvidence === 'supported-silhouette')
+      ? baseVisual.contourEvidence
+      : undefined
   // A contour and its photo crop are one calibration. Never combine an adopted
   // CMS crop with an unadopted analyzer or legacy code outline.
   const pairedContourProfile = managed?.contour
@@ -616,6 +626,7 @@ export function createOpalVisualProfile(
       ? approvedCataloguePhoto
       : undefined
   const pairedContour = parseBuilderStoneContour(pairedContourProfile?.contour)
+  const selectedContour = pairedContour ?? baseContour
   const usesIndividualPhoto = classifyOpalListing(name) === 'individual'
   const baseTextureCrop =
     pairedContourProfile?.textureCrop ??
@@ -651,7 +662,10 @@ export function createOpalVisualProfile(
       flashColours: managed?.flashColours ?? flashColours,
       transmission: managed?.transmission ?? profile.transmission,
       patternSeed: seed,
-      contour: pairedContour ?? baseContour,
+      contour: selectedContour,
+      contourEvidence: selectedContour
+        ? (pairedContourProfile?.contourEvidence ?? baseContourEvidence)
+        : undefined,
       dimensionsMm:
         managed?.dimensionsMm ??
         dimensionsMm ??
