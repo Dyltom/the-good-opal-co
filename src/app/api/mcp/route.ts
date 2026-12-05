@@ -1108,7 +1108,8 @@ async function recordRequest(request: Request, response: Response, startedAt: nu
   const protocol = request.headers.get('mcp-protocol-version') ?? 'none'
   const signInPrompt =
     response.status === 401 && !response.headers.get('WWW-Authenticate')?.includes('invalid_token')
-  const failed = response.status >= 400 && !signInPrompt
+  const newerProtocolProbe = methods === 'server/discover' && response.status === 400
+  const failed = response.status >= 400 && !signInPrompt && !newerProtocolProbe
   if (failed) {
     await recordServerError({
       kind: 'claude',

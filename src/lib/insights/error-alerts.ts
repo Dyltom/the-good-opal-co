@@ -3,7 +3,7 @@ import { getPayload } from '@/lib/payload'
 import type { InsightEvent } from '@/types/payload-types'
 
 export const ALERT_WINDOW_MS = 10 * 60 * 1000
-const ALERTED_EVENTS = ['server_error', 'js_error', 'checkout_error']
+const ALERTED_EVENTS = ['server_error', 'checkout_error']
 
 type AlertSource = Pick<InsightEvent, 'name' | 'path' | 'occurredAt' | 'detail'>
 
