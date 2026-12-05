@@ -174,6 +174,27 @@ describe('Claude shop MCP endpoint', () => {
     ])
   })
 
+  test('logs the newer-protocol probe Claude sends before initialize as a request, not a failure', async () => {
+    const response = await POST(
+      new Request('https://example.com/api/mcp', {
+        method: 'POST',
+        headers: {
+          accept: 'application/json, text/event-stream',
+          'content-type': 'application/json',
+          authorization: 'Bearer shop-key',
+          'mcp-protocol-version': '2026-07-28',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'server/discover', params: {} }),
+      })
+    )
+
+    expect(response.status).toBe(400)
+    expect(recordedErrors()).toEqual([])
+    expect(recordedInsights('claude_request')).toEqual([
+      expect.objectContaining({ methods: 'server/discover', status: 400, failed: false }),
+    ])
+  })
+
   test('logs the sign-in prompt Claude gets before connecting as a request, not a failure', async () => {
     await rpc('tools/list', {}, null)
 
