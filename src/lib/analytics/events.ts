@@ -5,6 +5,7 @@
 
 import type { CartItem } from '@/lib/cart'
 import { captureInsight } from '@/lib/insights/client'
+import { trackMetaPixel } from './meta-pixel'
 import { getAnalyticsService } from './service'
 import type {
   ProductViewEvent,
@@ -76,6 +77,7 @@ export function trackProductView(product: AnalyticsProduct) {
   }
 
   analytics.trackEvent(event)
+  trackMetaPixel('ViewContent', { value: product.price || 0, content_ids: [product.id] })
   captureInsight('product_view', { productId: product.id, value: product.price })
 }
 
@@ -99,6 +101,7 @@ export function trackAddToCart(
   }
 
   analytics.trackEvent(event)
+  trackMetaPixel('AddToCart', { value: event.parameters.value, content_ids: [product.id] })
   captureInsight('add_to_cart', {
     productId: product.id,
     value: event.parameters.value,
@@ -145,6 +148,7 @@ export function trackBeginCheckout(items: CartItem[], total: number) {
   }
 
   analytics.trackEvent(event)
+  trackMetaPixel('InitiateCheckout', { value: total, content_ids: items.map((item) => item.productId) })
   captureInsight('begin_checkout', { value: total, detail: { items: items.length } })
 }
 
@@ -177,6 +181,7 @@ export function trackPurchase(
   }
 
   analytics.trackEvent(event)
+  trackMetaPixel('Purchase', { value: total, content_ids: items.map((item) => item.productId) }, transactionId)
 }
 
 /**

@@ -1,4 +1,4 @@
-import { parseAdClickId } from './click-id'
+import { isGoogleClickId, parseAdClickId } from './click-id'
 
 export const SERVER_PURCHASE_CONVERSION_NAME = 'Purchase (server)'
 const CONVERSION_TIME_ZONE = 'Australia/Sydney'
@@ -56,7 +56,7 @@ export function conversionRows(orders: readonly ConversionOrder[], now: Date): s
   return orders.flatMap((order) => {
     const click = parseAdClickId(order.adClickId)
     const paidAt = order.paidAt ? new Date(order.paidAt) : null
-    if (!click || !paidAt || Number.isNaN(paidAt.getTime()) || !isConverted(order.status)) return []
+    if (!click || !isGoogleClickId(click) || !paidAt || Number.isNaN(paidAt.getTime()) || !isConverted(order.status)) return []
     if (paidAt.getTime() < cutoff || paidAt.getTime() > now.getTime()) return []
     const valueCents = Math.round(order.total * 100) - (order.stripeRefundedAmount ?? 0)
     if (valueCents <= 0) return []

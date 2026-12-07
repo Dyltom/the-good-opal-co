@@ -6,6 +6,7 @@ import { CookieConsent } from '@/components/layout/CookieConsent'
 import { Torch } from '@/components/brand/Torch'
 import { AnalyticsConsentGate } from '@/components/analytics/AnalyticsConsentGate'
 import { GoogleTag } from '@/components/analytics/GoogleTag'
+import { MetaPixel } from '@/components/analytics/MetaPixel'
 import { InsightsTracker } from '@/components/analytics/InsightsTracker'
 import {
   APP_DESCRIPTION,
@@ -73,6 +74,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     >
       <head>
         <GoogleTag />
+        <MetaPixel />
         <link
           rel="alternate"
           type="application/rss+xml"

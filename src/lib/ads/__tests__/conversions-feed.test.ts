@@ -77,4 +77,17 @@ describe('ad click id capture', () => {
     expect(parseAdClickId('gclid:a"b')).toBeNull()
     expect(parseAdClickId('gclid')).toBeNull()
   })
+
+  it('stores a Meta click as an fbc value stamped with when it was first seen', () => {
+    const first = adClickIdFromSearch('?fbclid=IwAR1x_y', new Date(1764374400000))
+    expect(first).toEqual({ type: 'fbclid', id: 'fb.1.1764374400000.IwAR1x_y' })
+    expect(adClickIdFromSearch('?fbclid=IwAR1x_y', new Date(1764374500000), first)).toBe(first)
+    expect(adClickIdFromSearch('?fbclid=IwAR1x_y&gclid=Cj0', now)).toEqual({ type: 'gclid', id: 'Cj0' })
+    expect(parseAdClickId('fbclid:fb.1.1764374400000.IwAR1x_y')).toEqual(first)
+    expect(parseAdClickId('fbclid:IwAR1x_y')).toBeNull()
+  })
+
+  it('leaves Meta clicks out of the Google Ads upload', () => {
+    expect(rows([order({ adClickId: 'fbclid:fb.1.1764374400000.IwAR1x_y' })])).toEqual([])
+  })
 })

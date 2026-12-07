@@ -89,9 +89,9 @@ function PrivacyText() {
             purchases, without cookies unless you accept analytics
           </li>
           <li>
-            When you arrive from one of our Google ads, we keep the ad&apos;s click id with your
-            order and send it to Google Ads to measure which ads lead to sales; no other personal
-            details are sent
+            When you arrive from one of our Google, Instagram or Facebook ads, we keep the
+            ad&apos;s click id with your order and send it to Google Ads or Meta to measure which
+            ads lead to sales; no other personal details are sent
           </li>
           <li>
             Cookieless, anonymous measurement of how the site is used, described in section 6
@@ -171,7 +171,7 @@ function PrivacyText() {
           <li>An essential HTTP-only cart cookie so the server can retain your basket</li>
           <li>Local storage recording your necessary and analytics consent choice</li>
           <li>
-            A first-party cookie holding the click id of the Google ad you arrived from, kept for
+            A first-party cookie holding the click id of the Google or Meta ad you arrived from, kept for
             90 days so a later order can be matched to that ad
           </li>
           <li>
@@ -331,6 +331,10 @@ function PrivacyText() {
           <li>
             <strong>Microsoft Clarity:</strong> Visit replays and heatmaps, only after you
             allow analytics
+          </li>
+          <li>
+            <strong>Meta:</strong> The Meta pixel, only after you allow analytics, and purchase
+            reports for orders that came from our Instagram or Facebook ads
           </li>
           <li>
             <strong>Google Customer Reviews:</strong> An optional survey about your order,

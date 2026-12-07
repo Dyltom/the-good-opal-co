@@ -25,4 +25,11 @@ describe('createContentSecurityPolicy', () => {
     )
     expect(createContentSecurityPolicy('production', 'G-OPAL', '')).not.toContain('clarity.ms')
   })
+
+  test('allows the Meta pixel script only when a pixel is configured', () => {
+    expect(createContentSecurityPolicy('production', '', '', '229101345066342')).toContain(
+      'https://connect.facebook.net'
+    )
+    expect(createContentSecurityPolicy('production', 'G-OPAL', '', '')).not.toContain('facebook')
+  })
 })
