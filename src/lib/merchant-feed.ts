@@ -104,6 +104,56 @@ function merchantItem(product: CatalogProduct, now: Date): string {
   ].join('')
 }
 
+function feedProducts(products: CatalogProduct[]): CatalogProduct[] {
+  return products.filter((product) => product.images.length > 0 && product.category !== 'custom-commissions')
+}
+
+export interface OpenAiFeedItem {
+  item_id: string
+  title: string
+  description: string
+  url: string
+  brand: string
+  seller_name: string
+  seller_url: string
+  image_url: string
+  additional_image_urls: string[]
+  availability: 'in_stock' | 'out_of_stock'
+  price: string
+  sale_price?: string
+  product_category: string
+  target_countries: string[]
+  store_country: 'AU'
+}
+
+export function openAiFeedItem(product: CatalogProduct): OpenAiFeedItem {
+  const [imageUrl = '', ...additionalImages] = product.images
+  return {
+    item_id: product.sku,
+    title: product.name.slice(0, 150),
+    description: feedDescription(product),
+    url: product.url,
+    brand: APP_NAME,
+    seller_name: APP_NAME,
+    seller_url: APP_URL,
+    image_url: imageUrl,
+    additional_image_urls: additionalImages.slice(0, 10),
+    availability: product.availability === 'in_stock' ? 'in_stock' : 'out_of_stock',
+    price: aud(product.regularPrice),
+    ...(product.price < product.regularPrice ? { sale_price: aud(product.price) } : {}),
+    product_category: product.categoryLabel,
+    target_countries: shippingCountriesFor(product.category),
+    store_country: 'AU',
+  }
+}
+
+export function buildOpenAiProductFeed(products: CatalogProduct[]): string {
+  return feedProducts(products)
+    .map((product) => JSON.stringify(openAiFeedItem(product)))
+    .join('\n')
+    .concat('\n')
+}
+
 export function buildGoogleMerchantFeed(products: CatalogProduct[], now = new Date()): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -112,9 +162,7 @@ export function buildGoogleMerchantFeed(products: CatalogProduct[], now = new Da
     `<title>${escapeXml(APP_NAME)}</title>`,
     `<link>${escapeXml(APP_URL)}</link>`,
     '<description>Australian opals and opal jewellery.</description>',
-    ...products
-      .filter((product) => product.images.length > 0 && product.category !== 'custom-commissions')
-      .map((product) => merchantItem(product, now)),
+    ...feedProducts(products).map((product) => merchantItem(product, now)),
     '</channel>',
     '</rss>',
   ].join('\n')

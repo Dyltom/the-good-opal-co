@@ -4,6 +4,8 @@ import { Resend } from 'resend'
 import { absoluteUrl } from '@/emails/email-frame'
 import { OrderConfirmationEmail } from '@/emails/order-confirmation'
 import { OwnerOrderEmail } from '@/emails/owner-order'
+import { reportMetaPurchase } from '@/lib/ads/meta-conversions'
+import { parseAdClickId } from '@/lib/ads/click-id'
 import { captureGiftVoucherHold } from '@/lib/gift-vouchers'
 import { recordCheckoutInsight } from '@/lib/insights/record'
 import { reservationMatchesCheckoutItems } from '@/lib/inventory-reservations'
@@ -225,6 +227,27 @@ async function firstPhotoForItemsWithout(payload: PayloadClient, items: PaidChec
       return url ? [[String(product.id), url] as const] : []
     })
   )
+}
+
+async function feedIdsFor(payload: PayloadClient, items: PaidCheckoutItem[]): Promise<string[]> {
+  const productIds = items.map((item) => item.productId)
+  const { docs } = await payload
+    .find({ collection: 'products', where: { id: { in: productIds } }, limit: productIds.length, overrideAccess: true })
+    .catch(() => ({ docs: [] }))
+  const skus = new Map(docs.map((product) => [String(product.id), product.sku]))
+  return productIds.map((id) => skus.get(id) || id)
+}
+
+async function reportMetaAdPurchase(payload: PayloadClient, checkout: PaidCheckout): Promise<void> {
+  if (parseAdClickId(checkout.adClickId)?.type !== 'fbclid') return
+  await reportMetaPurchase({
+    reference: checkout.reference,
+    adClickId: checkout.adClickId,
+    paidAt: checkout.paidAt,
+    total: checkout.total,
+    currency: checkout.currency,
+    contentIds: await feedIdsFor(payload, checkout.items),
+  })
 }
 
 export async function fulfilPaidCheckout(checkout: PaidCheckout): Promise<Order> {
@@ -460,6 +483,7 @@ export async function fulfilPaidCheckout(checkout: PaidCheckout): Promise<Order>
     throw error
   }
 
+  void reportMetaAdPurchase(payload, checkout).catch(() => undefined)
   await recordCheckoutInsight({
     name: 'purchase',
     checkout: {

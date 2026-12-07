@@ -341,7 +341,7 @@ export const Orders: CollectionConfig = {
       admin: {
         readOnly: true,
         position: 'sidebar',
-        description: 'Google ad click id this sale came from, sent to Google Ads as a conversion',
+        description: 'Google or Meta ad click id this sale came from, reported to that ad platform as a conversion',
       },
     },
     {

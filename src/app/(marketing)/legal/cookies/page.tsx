@@ -26,7 +26,7 @@ const storageRows = [
     location: 'Cookie',
     duration: '90 days',
     purpose:
-      'Set only when you arrive from one of our Google ads. Keeps the ad click id so an order can be reported to Google Ads as a sale from that ad. No other personal details are sent.',
+      'Set only when you arrive from one of our Google, Instagram or Facebook ads. Keeps the ad click id, and for Meta ads when you clicked, so an order can be reported to Google Ads or Meta as a sale from that ad. No other personal details are sent.',
   },
   {
     name: 'cookie-consent',
@@ -46,6 +46,13 @@ const storageRows = [
     duration: '2 years',
     purpose:
       'Set by Google Analytics only after you accept analytics, to recognise your browser across visits.',
+  },
+  {
+    name: '_fbp, _fbc',
+    location: 'Cookie',
+    duration: '90 days',
+    purpose:
+      'Set by the Meta pixel only after you accept analytics, to measure which of our Instagram and Facebook ads lead to visits and purchases.',
   },
   {
     name: 'checkout-feedback-asked',
@@ -158,7 +165,9 @@ function CookiesText() {
           personalised ads. Microsoft Clarity loads only after you accept. It records how pages are used, such as clicks, scrolling and mouse
           movement, so we can replay visits and see where the shop is confusing. It may set
           its own cookies, such as _clck and _clsk, and Microsoft handles that data under its
-          own privacy statement. This helps us understand which pages are useful and where the
+          own privacy statement. The Meta pixel also loads only after you accept. It tells Meta
+          which pages and products were viewed, added to the bag and bought, so we can see which
+          of our Instagram and Facebook ads work. This helps us understand which pages are useful and where the
           shopping experience needs improvement.
         </p>
       </section>

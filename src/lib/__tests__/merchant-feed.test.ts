@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildGoogleMerchantFeed } from '../merchant-feed'
+import { buildGoogleMerchantFeed, buildOpenAiProductFeed } from '../merchant-feed'
 import { catalogProduct } from './catalog-fixture'
 
 function item(feed: string, sku: string): string {
@@ -171,5 +171,22 @@ describe('Google Merchant feed', () => {
     expect(item(feed, 'STUDS')).toContain('<g:color>Multicolour</g:color>')
     expect(item(feed, 'LOOSE')).not.toContain('<g:gender>')
     expect(item(feed, 'LOOSE')).not.toContain('<g:color>')
+  })
+})
+
+describe('ChatGPT product feed', () => {
+  test('lists each item on its own line with AUD prices, stock and the countries we ship it to', () => {
+    const lines = buildOpenAiProductFeed([
+      catalogProduct({ sku: 'RING', category: 'opal-rings', price: 350 }),
+      catalogProduct({ sku: 'STONE', category: 'raw-opals', price: 99.5, stock: 0, availability: 'sold' }),
+    ])
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+
+    expect(lines).toMatchObject([
+      { item_id: 'RING', price: '350.00 AUD', availability: 'in_stock', target_countries: ['AU', 'NZ', 'SG', 'US'], store_country: 'AU' },
+      { item_id: 'STONE', price: '99.50 AUD', availability: 'out_of_stock', target_countries: ['AU', 'NZ', 'US'] },
+    ])
   })
 })

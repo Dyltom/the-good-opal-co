@@ -8,6 +8,7 @@ import {
   AD_CLICK_MAX_AGE_SECONDS,
   adClickIdFromSearch,
   formatAdClickId,
+  parseAdClickId,
 } from '@/lib/ads/click-id'
 
 interface Entry {
@@ -38,7 +39,13 @@ function captureEntry(): Entry {
 
 export function rememberAdClick(): void {
   if (typeof window === 'undefined') return
-  const click = adClickIdFromSearch(window.location.search)
+  const previous = parseAdClickId(
+    document.cookie
+      .split('; ')
+      .find((part) => part.startsWith(`${AD_CLICK_COOKIE}=`))
+      ?.slice(AD_CLICK_COOKIE.length + 1)
+  )
+  const click = adClickIdFromSearch(window.location.search, new Date(), previous)
   if (!click) return
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
   document.cookie = `${AD_CLICK_COOKIE}=${formatAdClickId(click)}; Max-Age=${AD_CLICK_MAX_AGE_SECONDS}; Path=/; SameSite=Lax${secure}`
